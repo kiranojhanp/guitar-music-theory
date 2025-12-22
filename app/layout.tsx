@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { HOMEPAGE } from "@/constants/app-metadata";
 import { ReactScan } from "@/components/react-scan";
+import JotaiProvider from "@/jotai/jotai-provider";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -32,7 +33,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col`}
       >
-        {children}
+        <JotaiProvider>{children}</JotaiProvider>
       </body>
     </html>
   );
