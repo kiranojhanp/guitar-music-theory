@@ -35,20 +35,20 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 The project has been reorganized to use a feature-based layout for fretboard-related code. Files were moved to:
 
-- `features/fretboard/components` — small UI components (mini maps, pattern cards, lists)
+- `features/fretboard/components` — small UI components (pattern cards, lists, mini-maps)
 - `features/fretboard/lib` — fretboard logic and music theory utilities
 - `features/fretboard/constants` — fretboard constants and static data
 
-Compatibility shims were added so existing imports keep working:
+The project uses a feature-first layout: UI implementations belong to `features/*` while
+`components/*` contains only small, framework-agnostic reusable primitives (think shadcn-style)
+that can be used across features.
 
-- `@/lib/fretboard/*` and `@/constants/fretboard/*` still re-export from the new feature location to avoid breaking changes.
-
-If you want to import new modules directly, prefer the new paths, e.g.:
+If you want to import tastefully, prefer the feature paths, e.g.:
 
 ```ts
 import { generateFretboardData } from "@/features/fretboard/lib";
 import { STRINGS_NUMBER } from "@/features/fretboard/constants";
-import { MiniMapList } from "@/features/fretboard/components/list";
+import { MiniMapList } from "@/components/scale-patterns/list";
 ```
 
 This change makes it easier to reason about the fretboard feature and makes future maintenance simpler.
