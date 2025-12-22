@@ -41,7 +41,7 @@ import {
   DynamicIslandClose,
   useDynamicIslandSize,
   SIZE_PRESETS,
-} from "@/components/ui/custom-dynamic-island";
+} from "@/components/ui/dynamic-island";
 
 export function DynamicIsland() {
   const [open, setOpen] = useState(false);
