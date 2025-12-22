@@ -69,8 +69,18 @@ export function DynamicIsland() {
   const setActivePattern = useSetAtom(activePatternAtom);
   const setActivePatternPosition = useSetAtom(activePatternPositionAtom);
 
-  const getPatternLabel = (p: any) =>
-    p?.name || (typeof p === "string" ? p : "None");
+  const getPatternLabel = (p: unknown) => {
+    if (typeof p === "string") return p;
+    if (
+      p &&
+      typeof p === "object" &&
+      "name" in p &&
+      typeof p.name === "string"
+    ) {
+      return p.name;
+    }
+    return "None";
+  };
 
   return (
     <div className="absolute top-0 left-0 w-full h-full flex justify-center pointer-events-none z-50">

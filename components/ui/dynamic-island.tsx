@@ -194,14 +194,10 @@ const blobReducer = (
   }
 };
 
-export interface DynamicIslandProps extends React.PropsWithChildren<{}> {
+export interface DynamicIslandProps extends React.PropsWithChildren {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Custom class applied to the expanded panel (portal content) */
-  panelClassName?: string;
-  /** Optional portal container (defaults to document.body) */
-  portalContainer?: HTMLElement | null;
   /** Optional initial size preset */
   initialSize?: SizePresets;
   /** Optional animation sequence */
@@ -213,8 +209,6 @@ export function DynamicIsland({
   open: controlledOpen,
   defaultOpen = false,
   onOpenChange,
-  panelClassName,
-  portalContainer = null,
   initialSize = SIZE_PRESETS.DEFAULT,
   initialAnimation = [],
 }: DynamicIslandProps) {
@@ -248,8 +242,8 @@ export function DynamicIsland({
       dispatch({ type: "ANIMATION_END" });
     };
     if (state.animationQueue.length > 0 && !state.isAnimating) processQueue();
-    // use primitive deps (length + isAnimating) to avoid dependency array size mismatch
-  }, [state.animationQueue.length, state.isAnimating]);
+    // intentionally depend on the queue reference so processing reacts to queue replacement
+  }, [state.animationQueue, state.isAnimating]);
 
   const setSize = React.useCallback(
     (newSize: SizePresets) => {
@@ -300,19 +294,23 @@ export const Trigger = React.forwardRef<
 >(function Trigger({ children, asChild = false, className, ...props }, ref) {
   const { open, setOpen, setSize } = useIsland();
 
-  const child = React.Children.only(children) as any;
+  const child = React.Children.only(children) as React.ReactElement<{
+    onClick?: (e: React.MouseEvent) => void;
+    className?: string;
+  }>;
 
-  const onClick = (e: React.MouseEvent) => {
+  const onClick: React.MouseEventHandler<Element> = (e) => {
     // allow child's onClick to run
     child?.props?.onClick?.(e);
-    props.onClick?.(e as any);
+    // when Trigger is used as a normal button, consumers expect a button event; narrow via cast
+    props.onClick?.(e as unknown as React.MouseEvent<HTMLButtonElement>);
 
     // If opening, set the island to PANEL synchronously so the expansion renders as PANEL immediately
     if (!open) {
-      setSize?.("panel" as unknown as any);
+      setSize?.("panel");
     } else {
       // when closing, revert to default
-      setSize?.(SIZE_PRESETS.DEFAULT as unknown as any);
+      setSize?.(SIZE_PRESETS.DEFAULT);
     }
 
     setOpen(!open);
@@ -320,14 +318,15 @@ export const Trigger = React.forwardRef<
 
   if (asChild) {
     // Merge props into child so consumers can use motion elements etc.
+    // eslint-disable-next-line react-hooks/refs
     return React.cloneElement(child, {
       onClick,
       ref,
       className: cn(child.props?.className, className),
       "data-dynamic-island-trigger": true,
       layoutId: "dynamic-island-main",
-      ...(props as any),
-    });
+      ...props,
+    } as unknown as Record<string, unknown>);
   }
 
   return (
@@ -335,7 +334,7 @@ export const Trigger = React.forwardRef<
       ref={ref}
       type="button"
       aria-expanded={open}
-      onClick={(e) => onClick(e as any)}
+      onClick={onClick}
       className={cn("inline-flex items-center", className)}
       data-dynamic-island-trigger
       {...props}
@@ -404,7 +403,8 @@ export const Content = React.forwardRef<
     (node: HTMLDivElement | null) => {
       elRef.current = node;
       if (typeof ref === "function") ref(node);
-      else if (ref) (ref as any).current = node;
+      else if (ref)
+        (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
     },
     [ref]
   );
@@ -452,9 +452,12 @@ export const Content = React.forwardRef<
 
   return createPortal(
     <div
-      className={
-        "fixed inset-0 z-50 flex justify-center items-start pointer-events-none"
-      }
+      className={cn(
+        "fixed inset-0 z-50 flex items-start pointer-events-none",
+        align === "start" && "justify-start",
+        align === "center" && "justify-center",
+        align === "end" && "justify-end"
+      )}
     >
       <AnimatePresence>
         {open && (
@@ -486,9 +489,10 @@ export const Content = React.forwardRef<
               "pointer-events-auto mt-10 bg-black/90 backdrop-blur-xl border shadow-2xl overflow-hidden relative",
               className
             )}
-            {...(props as any)}
           >
-            <div className="w-full h-full">{children}</div>
+            <div className="w-full h-full" {...props}>
+              {children}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -555,20 +559,18 @@ export {
 };
 
 export function useDynamicIslandSize() {
-  const ctx = React.useContext(IslandContext);
-  if (!ctx)
-    throw new Error("useDynamicIslandSize must be used within a DynamicIsland");
-  return ctx;
+  // Reuse internal `useIsland` to centralize the context error handling
+  return useIsland();
 }
 
 export function useScheduledAnimations(
   animations: Array<{ size: SizePresets; delay: number }>
 ) {
   const { scheduleAnimation } = useDynamicIslandSize();
-  const animationsRef = React.useRef(animations);
   React.useEffect(() => {
-    scheduleAnimation(animationsRef.current);
-  }, [scheduleAnimation]);
+    if (!animations || animations.length === 0) return;
+    scheduleAnimation(animations);
+  }, [scheduleAnimation, animations]);
 }
 
 // Motion primitive helpers (ported from previous implementation)

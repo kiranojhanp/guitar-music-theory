@@ -15,7 +15,7 @@ import {
 
 // In-memory cache to avoid recomputing expensive fretboard data during
 // development and hydration churn (helps reduce perceived delay).
-const fretboardDataCache = new Map<string, any>();
+const fretboardDataCache = new Map<string, unknown>();
 
 // Default atoms (in-memory)
 export const rootNoteAtom = atom<string>(DEFAULT_ROOT_NOTE);
@@ -42,7 +42,7 @@ export const fretboardDataAtom = atom<FretboardData>((get) => {
 
   const key = `${root}|${scale}|${numFrets}|${tuning}|${notationPref}`;
   const cached = fretboardDataCache.get(key);
-  if (cached) return cached;
+  if (cached) return cached as FretboardData;
 
   const tuningArray = tuning.split(",");
 
