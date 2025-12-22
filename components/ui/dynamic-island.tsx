@@ -418,7 +418,19 @@ export const Content = React.forwardRef<
     function onDocDown(e: MouseEvent) {
       const el = elRef.current;
       if (!el) return;
-      if (!el.contains(e.target as Node)) setOpen(false);
+
+      const target = e.target as Element | null;
+
+      // If the click is inside the island, ignore it
+      if (target && el.contains(target)) return;
+
+      // If the click is inside a known portal (dialog/select) or an element explicitly
+      // marked as part of the dynamic island, ignore it as well. This supports
+      // popups (e.g., select dropdowns) that render into `document.body`.
+      const PORTAL_IGNORE_SELECTOR = '[data-dynamic-island-portal], [data-dynamic-island-ignore], [data-slot="dialog-portal"], [data-slot="select-content"]';
+      if (target && target.closest && target.closest(PORTAL_IGNORE_SELECTOR)) return;
+
+      setOpen(false);
     }
     function onEsc(e: KeyboardEvent) {
       if (e.key === "Escape") setOpen(false);
@@ -465,6 +477,10 @@ export const Content = React.forwardRef<
             ref={mergedRef}
             layout
             layoutId="dynamic-island-main"
+            // Prevent clicks/touches inside the island from bubbling to the document
+            // which would otherwise trigger the outside click handler and close it.
+            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             initial={{
               opacity: 0,
               y: side === "bottom" ? 8 : -8,
