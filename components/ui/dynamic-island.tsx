@@ -427,8 +427,10 @@ export const Content = React.forwardRef<
       // If the click is inside a known portal (dialog/select) or an element explicitly
       // marked as part of the dynamic island, ignore it as well. This supports
       // popups (e.g., select dropdowns) that render into `document.body`.
-      const PORTAL_IGNORE_SELECTOR = '[data-dynamic-island-portal], [data-dynamic-island-ignore], [data-slot="dialog-portal"], [data-slot="select-content"]';
-      if (target && target.closest && target.closest(PORTAL_IGNORE_SELECTOR)) return;
+      const PORTAL_IGNORE_SELECTOR =
+        '[data-dynamic-island-portal], [data-dynamic-island-ignore], [data-slot="dialog-portal"], [data-slot="select-content"]';
+      if (target && target.closest && target.closest(PORTAL_IGNORE_SELECTOR))
+        return;
 
       setOpen(false);
     }
