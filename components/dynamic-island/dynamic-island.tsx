@@ -20,7 +20,11 @@ import {
   SCALES,
   TUNING_OPTIONS,
 } from "@/features/fretboard/constants/static-data";
-import { FRETS_OPTIONS } from "@/features/fretboard/constants/constants";
+import {
+  FRETS_OPTIONS,
+  NOTATION_OPTIONS,
+  NOTATION_SYMBOLS,
+} from "@/features/fretboard/constants/constants";
 import {
   Select,
   SelectTrigger,
@@ -174,7 +178,7 @@ export function DynamicIsland() {
                         >
                           <SelectTrigger
                             size="sm"
-                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-[120px]"
+                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-30"
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -203,7 +207,7 @@ export function DynamicIsland() {
                         >
                           <SelectTrigger
                             size="sm"
-                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-[140px]"
+                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-35"
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -232,7 +236,7 @@ export function DynamicIsland() {
                         >
                           <SelectTrigger
                             size="sm"
-                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-[64px]"
+                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-16"
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -259,12 +263,15 @@ export function DynamicIsland() {
                           type="single"
                           className="bg-transparent"
                         >
-                          <ToggleGroupItem value="sharp" aria-label="Sharp">
-                            ♯
-                          </ToggleGroupItem>
-                          <ToggleGroupItem value="flat" aria-label="Flat">
-                            ♭
-                          </ToggleGroupItem>
+                          {NOTATION_OPTIONS.map((opt) => (
+                            <ToggleGroupItem
+                              key={opt}
+                              value={opt}
+                              aria-label={opt === "sharp" ? "Sharp" : "Flat"}
+                            >
+                              {NOTATION_SYMBOLS[opt]}
+                            </ToggleGroupItem>
+                          ))}
                         </ToggleGroup>
                       </div>
                     </div>

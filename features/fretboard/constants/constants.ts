@@ -180,6 +180,22 @@ export const DEFAULT_TUNING = "E,A,D,G,B,E";
 export const DEFAULT_NOTATION_PREF = "sharp";
 
 /**
+ * Notation options available in the UI
+ */
+export const NOTATION_OPTIONS = ["sharp", "flat"] as const;
+
+/**
+ * Notation symbol glyphs (useful in UI)
+ */
+export const NOTATION_SYMBOLS: Record<
+  (typeof NOTATION_OPTIONS)[number],
+  string
+> = {
+  sharp: "♯",
+  flat: "♭",
+};
+
+/**
  * Default display notation type
  */
 export const DEFAULT_SHOW_NOTATION = "degrees";
