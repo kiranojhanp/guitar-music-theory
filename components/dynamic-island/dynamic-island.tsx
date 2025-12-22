@@ -3,11 +3,59 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChromaticScale } from "@/features/fretboard/components/chromatic-scale";
+import { MiniMapList } from "@/features/fretboard/components/list";
+import { useAtom, useSetAtom } from "jotai";
+import {
+  activePatternAtom,
+  activePatternPositionAtom,
+  rootNoteAtom,
+  scaleAtom,
+  numFretsAtom,
+  tuningAtom,
+  notationPrefAtom,
+  bpmAtom,
+} from "@/store/atoms";
+import {
+  NOTES,
+  SCALES,
+  TUNING_OPTIONS,
+} from "@/features/fretboard/constants/static-data";
+import { FRETS_OPTIONS } from "@/features/fretboard/constants/constants";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function DynamicIsland() {
   const [isExpanded, setIsExpanded] = useState(false);
   const containerRef = useRef(null);
-  const pattern = { name: "C major" };
+
+  // Active pattern (selected by MiniMap/PatternCard)
+  const [activePattern] = useAtom(activePatternAtom);
+  const pattern = activePattern;
+
+  // Read current settings
+  const [rootNote] = useAtom(rootNoteAtom);
+  const [scale] = useAtom(scaleAtom);
+  const [numFrets] = useAtom(numFretsAtom);
+  const [tuning] = useAtom(tuningAtom);
+  const [notationPref] = useAtom(notationPrefAtom);
+  const [bpm] = useAtom(bpmAtom);
+
+  // Setters
+  const setRootNote = useSetAtom(rootNoteAtom);
+  const setScale = useSetAtom(scaleAtom);
+  const setNumFrets = useSetAtom(numFretsAtom);
+  const setTuning = useSetAtom(tuningAtom);
+  const setNotationPref = useSetAtom(notationPrefAtom);
+  const setBpm = useSetAtom(bpmAtom);
+  const setActivePattern = useSetAtom(activePatternAtom);
+  const setActivePatternPosition = useSetAtom(activePatternPositionAtom);
 
   const getPatternLabel = (p: any) =>
     p?.name || (typeof p === "string" ? p : "None");
@@ -79,6 +127,153 @@ export function DynamicIsland() {
                     <ChromaticScale />
                   </div>
 
+                  {/* Compact Controls: minimal, inline */}
+                  <div className="flex justify-center mt-2">
+                    <div className="bg-white/6 px-2 py-1 rounded-lg border border-white/8 flex gap-2 items-center text-xs">
+                      {/* Root */}
+                      <div className="flex flex-col items-start">
+                        <span className="text-[10px] text-white/40 mb-1 uppercase">
+                          Root
+                        </span>
+                        <Select
+                          value={rootNote}
+                          onValueChange={(v) => {
+                            setRootNote(v);
+                            setActivePattern(null);
+                            setActivePatternPosition(null);
+                          }}
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="bg-transparent text-white px-2 h-8 rounded-md"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {NOTES.map((n) => (
+                              <SelectItem key={n} value={n}>
+                                {n}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Scale */}
+                      <div className="flex flex-col items-start">
+                        <span className="text-[10px] text-white/40 mb-1 uppercase">
+                          Scale
+                        </span>
+                        <Select
+                          value={scale}
+                          onValueChange={(v) => {
+                            setScale(v);
+                            setActivePattern(null);
+                            setActivePatternPosition(null);
+                          }}
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-[120px]"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SCALES.map((s) => (
+                              <SelectItem key={s} value={s}>
+                                {s}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Tuning */}
+                      <div className="flex flex-col items-start">
+                        <span className="text-[10px] text-white/40 mb-1 uppercase">
+                          Tuning
+                        </span>
+                        <Select
+                          value={tuning}
+                          onValueChange={(v) => {
+                            setTuning(v);
+                            setActivePattern(null);
+                            setActivePatternPosition(null);
+                          }}
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-[140px]"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TUNING_OPTIONS.map((t) => (
+                              <SelectItem key={t.value} value={t.value}>
+                                {t.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Frets */}
+                      <div className="flex flex-col items-start">
+                        <span className="text-[10px] text-white/40 mb-1 uppercase">
+                          Frets
+                        </span>
+                        <Select
+                          value={String(numFrets)}
+                          onValueChange={(v) => {
+                            setNumFrets(Number(v));
+                            setActivePattern(null);
+                            setActivePatternPosition(null);
+                          }}
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="bg-transparent text-white px-2 h-8 rounded-md min-w-[64px]"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FRETS_OPTIONS.map((f) => (
+                              <SelectItem key={f} value={String(f)}>
+                                {f}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Notation (compact toggle) */}
+                      <div className="flex flex-col items-start">
+                        <span className="text-[10px] text-white/40 mb-1 uppercase">
+                          Notation
+                        </span>
+                        <ToggleGroup
+                          value={notationPref}
+                          onValueChange={(v) =>
+                            setNotationPref(v as "sharp" | "flat")
+                          }
+                          type="single"
+                          className="bg-transparent"
+                        >
+                          <ToggleGroupItem value="sharp" aria-label="Sharp">
+                            ♯
+                          </ToggleGroupItem>
+                          <ToggleGroupItem value="flat" aria-label="Flat">
+                            ♭
+                          </ToggleGroupItem>
+                        </ToggleGroup>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-center mt-2">
+                    <MiniMapList />
+                  </div>
+
                   <motion.div
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -98,7 +293,7 @@ export function DynamicIsland() {
                         Key
                       </span>
                       <span className="text-white font-medium text-sm">
-                        C Major
+                        {rootNote} {scale}
                       </span>
                     </div>
                   </motion.div>

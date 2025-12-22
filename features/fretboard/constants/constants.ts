@@ -165,6 +165,11 @@ export const DEFAULT_SCALE = "Major";
 export const DEFAULT_NUM_FRETS = 13;
 
 /**
+ * Common fret counts offered in UI selects
+ */
+export const FRETS_OPTIONS = [12, 13, 15, 18, 20, 21, 22, 24, 27, 30, 36];
+
+/**
  * Default tuning (Standard E tuning, from low to high)
  */
 export const DEFAULT_TUNING = "E,A,D,G,B,E";
