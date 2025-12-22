@@ -6,7 +6,7 @@ import {
   INTERVAL_NAMES,
   INTERVAL_COLORS,
   TUNING_PRESETS,
-} from "@/constants/fretboard/static-data";
+} from "@/features/fretboard/constants";
 
 // Re-export for backward compatibility
 export const scalePatterns = SCALE_PATTERNS;

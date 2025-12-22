@@ -4,7 +4,7 @@ import {
   generateNoteToIntervalMap,
   getNoteAtFret,
   generateChromaticScale,
-} from "./music-theory";
+} from "@/features/fretboard/lib/music-theory";
 import {
   SCALE_LENGTH,
   NUT_WIDTH_PERCENT,
@@ -19,8 +19,8 @@ import {
   PERCENTAGE_PRECISION,
   DEFAULT_CONTAINER_WIDTH,
   STRING_HEIGHT_REM,
-} from "@/constants/fretboard/constants";
-import { INTERVAL_COLORS } from "@/constants/fretboard/static-data";
+} from "@/features/fretboard/constants";
+import { INTERVAL_COLORS } from "@/features/fretboard/constants";
 
 export interface FretNote {
   note: string;

@@ -29,6 +29,30 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+---
+
+## Refactor: Fretboard feature structure ✅
+
+The project has been reorganized to use a feature-based layout for fretboard-related code. Files were moved to:
+
+- `features/fretboard/components` — small UI components (mini maps, pattern cards, lists)
+- `features/fretboard/lib` — fretboard logic and music theory utilities
+- `features/fretboard/constants` — fretboard constants and static data
+
+Compatibility shims were added so existing imports keep working:
+
+- `@/lib/fretboard/*` and `@/constants/fretboard/*` still re-export from the new feature location to avoid breaking changes.
+
+If you want to import new modules directly, prefer the new paths, e.g.:
+
+```ts
+import { generateFretboardData } from "@/features/fretboard/lib";
+import { STRINGS_NUMBER } from "@/features/fretboard/constants";
+import { MiniMapList } from "@/features/fretboard/components/list";
+```
+
+This change makes it easier to reason about the fretboard feature and makes future maintenance simpler.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

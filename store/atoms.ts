@@ -3,7 +3,7 @@ import {
   generateFretboardData,
   type ScalePattern,
   type FretboardData,
-} from "@/lib/fretboard/utils";
+} from "@/features/fretboard/lib";
 import {
   DEFAULT_BPM,
   DEFAULT_NOTATION_PREF,
@@ -11,7 +11,7 @@ import {
   DEFAULT_ROOT_NOTE,
   DEFAULT_SCALE,
   DEFAULT_TUNING,
-} from "@/constants/fretboard/constants";
+} from "@/features/fretboard/constants";
 
 // In-memory cache to avoid recomputing expensive fretboard data during
 // development and hydration churn (helps reduce perceived delay).
