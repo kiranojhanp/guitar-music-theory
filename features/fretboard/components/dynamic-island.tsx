@@ -90,7 +90,7 @@ export function DynamicIsland() {
             <motion.div
               layout
               ref={containerRef}
-              className="bg-black/90 backdrop-blur-xl border shadow-2xl overflow-hidden relative w-110 h-16"
+              className="bg-black/90 backdrop-blur-xl border shadow-2xl overflow-hidden relative h-12"
               style={{ borderRadius: 32 }}
               animate={{
                 opacity: open ? 0 : 1,
@@ -112,7 +112,7 @@ export function DynamicIsland() {
                   layout={false}
                   animate={{ scale: open ? 0.995 : 1 }}
                   transition={{ duration: 0.12 }}
-                  className="origin-center opacity-80 group-hover:opacity-100 transition-opacity w-full max-w-105 overflow-hidden"
+                  className="origin-center opacity-80 group-hover:opacity-100 transition-opacity w-full max-w-72 overflow-hidden"
                   style={{ willChange: "transform" }}
                 >
                   <div className="w-full" style={{ transformOrigin: "center" }}>
@@ -134,7 +134,22 @@ export function DynamicIsland() {
                       }}
                       className="w-full"
                     >
-                      <ChromaticScale />
+                      {/* Compact root + scale display (smaller) */}
+                      <div className="flex items-center gap-2 px-3">
+                        <div className="flex items-center justify-center bg-white/6 rounded-full w-8 h-8">
+                          <span className="text-white text-xs font-semibold">
+                            {rootNote}
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-start">
+                          <span className="text-xs text-white/90 font-medium">
+                            {scale}
+                          </span>
+                          <span className="text-[9px] text-white/50 uppercase">
+                            Scale
+                          </span>
+                        </div>
+                      </div>
                     </motion.div>
                   </div>
                 </motion.div>
@@ -174,7 +189,7 @@ export function DynamicIsland() {
                     initial={{ scale: 0.95 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.15 }}
-                    className="origin-center w-full max-w-105 overflow-hidden"
+                    className="origin-center w-full max-w-105 overflow-x-auto"
                     style={{ willChange: "transform" }}
                   >
                     <div className="w-full">
