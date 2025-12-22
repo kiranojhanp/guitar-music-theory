@@ -1,6 +1,6 @@
 "use client";
 
-import { DynamicIsland } from "@/components/dynamic-island/dynamic-island";
+import { DynamicIsland } from "@/features/fretboard/components/dynamic-island";
 import { FooterMiniMap } from "@/components/footer/footer-mini-map";
 
 export default function Home() {

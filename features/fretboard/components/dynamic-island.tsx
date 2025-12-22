@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ChromaticScale } from "@/features/fretboard/components/chromatic-scale";
 import { MiniMapList } from "@/features/fretboard/components/list";
@@ -32,7 +32,6 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import {
@@ -40,7 +39,9 @@ import {
   DynamicIslandTrigger,
   DynamicIslandContent,
   DynamicIslandClose,
-} from "@/components/ui/dynamic-island";
+  useDynamicIslandSize,
+  SIZE_PRESETS,
+} from "@/components/ui/custom-dynamic-island";
 
 export function DynamicIsland() {
   const [open, setOpen] = useState(false);
@@ -139,7 +140,7 @@ export function DynamicIsland() {
               transition={{ duration: 0.2, delay: 0.05 }}
               className="w-140 h-85 flex flex-col p-6"
             >
-              {/* Header */}
+              {/* Header: close only (size controls hidden for FEWA) */}
               <div className="flex items-center justify-end mb-4 shrink-0">
                 <DynamicIslandClose>
                   <motion.div
@@ -157,7 +158,7 @@ export function DynamicIsland() {
 
               {/* Content */}
               <div className="flex-1 flex flex-col gap-4 min-h-0">
-                <div className="flex justify-center ">
+                <div className="flex justify-center mt-10">
                   <motion.div
                     layout={false}
                     initial={{ scale: 0.95 }}
@@ -321,30 +322,6 @@ export function DynamicIsland() {
                 <div className="flex justify-center mt-2">
                   <MiniMapList />
                 </div>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                  className="grid grid-cols-2 gap-2 shrink-0 mt-4"
-                >
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5 flex flex-col justify-center">
-                    <span className="text-white/40 text-[10px] uppercase tracking-wider mb-1">
-                      Name
-                    </span>
-                    <span className="text-white font-medium text-sm truncate">
-                      {getPatternLabel(pattern)}
-                    </span>
-                  </div>
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5 flex flex-col justify-center">
-                    <span className="text-white/40 text-[10px] uppercase tracking-wider mb-1">
-                      Key
-                    </span>
-                    <span className="text-white font-medium text-sm">
-                      {rootNote} {scale}
-                    </span>
-                  </div>
-                </motion.div>
               </div>
             </motion.div>
           </DynamicIslandContent>
