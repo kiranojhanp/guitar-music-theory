@@ -119,6 +119,7 @@ const DynamicIslandContainer = React.forwardRef<
       className={cn(
         "relative overflow-hidden bg-black text-neutral-50 shadow-2xl mx-auto",
         "flex flex-col items-center justify-start",
+        "max-w-[calc(100vw-2rem)]",
         className
       )}
     >
@@ -181,7 +182,7 @@ export const DynamicIslandExpanded = ({
           initial="collapsed"
           animate="expanded"
           exit="collapsed"
-          className={cn("w-full h-full min-w-75", className)}
+          className={cn("w-full h-full", "min-w-75 md:min-w-100", className)}
         >
           {children}
         </motion.div>
