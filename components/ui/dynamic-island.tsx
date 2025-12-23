@@ -77,17 +77,30 @@ const DynamicIslandContainer = React.forwardRef<
 >(({ children, className }, ref) => {
   const { isOpen } = useDynamicIsland();
   const willChange = useWillChange();
-
-  // 1. Add state to track the transition
   const [isAnimating, setIsAnimating] = React.useState(false);
 
-  // 2. Trigger the "motion blur" effect when state changes
-  React.useEffect(() => {
+  // Clean up timer on unmount to prevent memory leaks
+  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const handleAnimationStart = () => {
     setIsAnimating(true);
-    // Match this timeout to your spring duration (approx 0.3s)
-    const timer = setTimeout(() => setIsAnimating(false), 300);
-    return () => clearTimeout(timer);
-  }, [isOpen]);
+
+    // Clear any existing timer if the user clicks really fast
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    // Stop the blur after 300ms.
+    // This is the "Visual" end of the movement, even if the spring
+    // physics keeps moving slightly for another 200-300ms.
+    timeoutRef.current = setTimeout(() => {
+      setIsAnimating(false);
+    }, 300);
+  };
+
+  React.useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
 
   return (
     <motion.div
@@ -97,22 +110,18 @@ const DynamicIslandContainer = React.forwardRef<
       animate={{
         width: isOpen ? "auto" : "fit-content",
         height: isOpen ? "auto" : "fit-content",
-        // 3. Apply the blur to the container itself
         filter: isAnimating ? "blur(2px)" : "blur(0px)",
       }}
-      // 4. Ensure the filter transition aligns with the layout transition
       transition={{
         type: "spring",
         stiffness: 400,
         damping: 30,
         mass: 1,
-        filter: { duration: 0.2 }, // Blur should be slightly faster than the move
+        filter: { duration: 0 },
       }}
+      onLayoutAnimationStart={handleAnimationStart}
       style={{
         willChange,
-        // 1. We drive border-radius via standard styles.
-        // 2. Framer Motion's layout projection will detect this change
-        //    and automatically apply counter-scale transforms to keep corners round.
         borderRadius: isOpen ? "24px" : "50px",
         backfaceVisibility: "hidden",
       }}
@@ -144,8 +153,9 @@ export const DynamicIslandCollapsed = ({
   return (
     <AnimatePresence mode="popLayout" initial={false}>
       {!isOpen && (
-        <motion.div
+        <motion.button
           key="collapsed"
+          type="button"
           layoutId="island-collapsed-content"
           initial={{ opacity: 0, scale: 0.8, filter: "blur(5px)" }}
           animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
@@ -153,12 +163,13 @@ export const DynamicIslandCollapsed = ({
           transition={{ duration: 0.2 }}
           onClick={() => setIsOpen(true)}
           className={cn(
-            "cursor-pointer select-none relative z-10 flex items-center justify-center",
+            "relative z-10 flex items-center justify-center bg-transparent border-none p-0",
+            "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:ring-offset-2 focus-visible:ring-offset-black",
             className
           )}
         >
           {children}
-        </motion.div>
+        </motion.button>
       )}
     </AnimatePresence>
   );
