@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { motion, LayoutGroup, AnimatePresence } from "framer-motion";
+import { useOnClickOutside } from "usehooks-ts";
 
 import { cn } from "@/lib/utils";
 
@@ -415,31 +416,6 @@ export const Content = React.forwardRef<
   React.useEffect(() => {
     setMounted(true);
 
-    function onDocDown(e: MouseEvent) {
-      const el = elRef.current;
-      if (!el) return;
-
-      const target = e.target as Element | null;
-
-      // If the click is inside the island, ignore it
-      if (target && el.contains(target)) return;
-
-      // If the click is inside a known portal (dialog/select) or an element explicitly
-      // marked as part of the dynamic island, ignore it as well. This supports
-      // popups (e.g., select dropdowns) that render into `document.body`.
-      const PORTAL_IGNORE_SELECTOR =
-        '[data-dynamic-island-portal], [data-dynamic-island-ignore], [data-slot="dialog-portal"], [data-slot="select-content"]';
-      if (target && target.closest && target.closest(PORTAL_IGNORE_SELECTOR))
-        return;
-
-      setOpen(false);
-    }
-    function onEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onDocDown);
-    document.addEventListener("keydown", onEsc);
-
     const handleResize = () => {
       if (window.innerWidth <= 640) setScreenSize("mobile");
       else if (window.innerWidth <= 1024) setScreenSize("tablet");
@@ -450,9 +426,21 @@ export const Content = React.forwardRef<
     window.addEventListener("resize", handleResize);
 
     return () => {
-      document.removeEventListener("mousedown", onDocDown);
-      document.removeEventListener("keydown", onEsc);
       window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
+  // Handle click outside using the proper hook
+  useOnClickOutside(elRef as React.RefObject<HTMLElement>, () => setOpen(false));
+
+  // Handle Escape key
+  React.useEffect(() => {
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("keydown", onEsc);
     };
   }, [setOpen]);
 

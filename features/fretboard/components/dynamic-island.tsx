@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useRef } from "react";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { ChromaticScale } from "@/features/fretboard/components/chromatic-scale";
 import { MiniMapList } from "@/features/fretboard/components/list";
 import { useAtom, useSetAtom } from "jotai";
@@ -44,7 +45,6 @@ import {
 } from "@/components/ui/dynamic-island";
 
 export function DynamicIsland() {
-  const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
   // Active pattern (selected by MiniMap/PatternCard)
@@ -69,6 +69,119 @@ export function DynamicIsland() {
   const setActivePattern = useSetAtom(activePatternAtom);
   const setActivePatternPosition = useSetAtom(activePatternPositionAtom);
 
+  // Trigger content reads `open` from DynamicIsland context so
+  // the parent component doesn't re-render when the island opens.
+  type TriggerContentProps = {
+    className?: string;
+    onClick?: React.MouseEventHandler<HTMLDivElement>;
+    layoutId?: string;
+    "data-dynamic-island-trigger"?: boolean;
+    id?: string;
+    role?: string;
+    style?: React.CSSProperties;
+  };
+
+  const TriggerContent = React.forwardRef<HTMLDivElement, TriggerContentProps>(
+    function TriggerContent(props, ref) {
+      const { open } = useDynamicIslandSize();
+      const {
+        className,
+        onClick,
+        layoutId,
+        id,
+        role,
+        style,
+        "data-dynamic-island-trigger": dataAttr,
+      } = props;
+
+      const forwardedOnClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
+        // forward the event to the original handler
+        onClick?.(e as any);
+      };
+
+      return (
+        <motion.div
+          ref={ref}
+          onClick={forwardedOnClick}
+          layout={false}
+          layoutId={layoutId}
+          id={id}
+          role={role}
+          data-dynamic-island-trigger={dataAttr}
+          className={cn(
+            "bg-black/90 backdrop-blur-xl border shadow-2xl overflow-hidden relative h-12",
+            className
+          )}
+          style={{ ...style, borderRadius: 32, pointerEvents: open ? "auto" : "none" }}
+          animate={{
+            opacity: open ? 0 : 1,
+            scale: open ? 0.995 : 1,
+            borderColor: open
+              ? "rgba(255,255,255,0.06)"
+              : "rgba(255,255,255,0.10)",
+            boxShadow: open
+              ? "0 20px 40px rgba(0,0,0,0.6)"
+              : "0 8px 20px rgba(0,0,0,0.5)",
+            borderRadius: 32,
+          }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+        >
+          {/* Compact view (trigger) */}
+          <div className="w-full h-full flex items-center justify-center cursor-pointer group">
+            {/* keep the outer motion wrapper for layoutId and interaction, but fade the actual scale while open */}
+            <motion.div
+              layout={false}
+              animate={{ scale: open ? 0.995 : 1 }}
+              transition={{ duration: 0.12 }}
+              className="origin-center opacity-80 group-hover:opacity-100 transition-opacity w-full max-w-72 overflow-hidden"
+              style={{ willChange: "transform", pointerEvents: open ? "none" : "auto" }}
+            >
+              <div className="w-full" style={{ transformOrigin: "center" }}>
+                <motion.div
+                  layout={false}
+                  initial={{ opacity: 1, scale: 1 }}
+                  animate={{
+                    opacity: open ? 0 : 1,
+                    scale: open ? 0.95 : 1,
+                  }}
+                  transition={
+                    open
+                      ? { duration: 0 }
+                      : { duration: 0.16, ease: "easeOut", delay: 0.12 }
+                  }
+                  style={{
+                    willChange: "opacity, transform",
+                    pointerEvents: open ? "none" : "auto",
+                  }}
+                  className="w-full"
+                >
+                  {/* Compact root + scale display (smaller) */}
+                  <div className="flex items-center gap-2 px-3">
+                    <div className="flex items-center justify-center bg-white/6 rounded-full w-8 h-8">
+                      <span className="text-white text-xs font-semibold">
+                        {rootNote}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-start">
+                      <span className="text-xs text-white/90 font-medium">
+                        {scale}
+                      </span>
+                      <span className="text-[9px] text-white/50 uppercase">
+                        Scale
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      );
+    }
+  );
+
+  TriggerContent.displayName = "TriggerContent";
+
   const getPatternLabel = (p: unknown) => {
     if (typeof p === "string") return p;
     if (
@@ -85,76 +198,9 @@ export function DynamicIsland() {
   return (
     <div className="absolute top-0 left-0 w-full h-full flex justify-center pointer-events-none z-50">
       <div className="pt-10 pointer-events-auto">
-        <DynamicIslandRoot open={open} onOpenChange={setOpen}>
+        <DynamicIslandRoot>
           <DynamicIslandTrigger asChild>
-            <motion.div
-              layout
-              ref={containerRef}
-              className="bg-black/90 backdrop-blur-xl border shadow-2xl overflow-hidden relative h-12"
-              style={{ borderRadius: 32 }}
-              animate={{
-                opacity: open ? 0 : 1,
-                scale: open ? 0.995 : 1,
-                borderColor: open
-                  ? "rgba(255,255,255,0.06)"
-                  : "rgba(255,255,255,0.10)",
-                boxShadow: open
-                  ? "0 20px 40px rgba(0,0,0,0.6)"
-                  : "0 8px 20px rgba(0,0,0,0.5)",
-                borderRadius: 32,
-              }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
-            >
-              {/* Compact view (trigger) */}
-              <div className="w-full h-full flex items-center justify-center cursor-pointer group">
-                {/* keep the outer motion wrapper for layoutId and interaction, but fade the actual scale while open */}
-                <motion.div
-                  layout={false}
-                  animate={{ scale: open ? 0.995 : 1 }}
-                  transition={{ duration: 0.12 }}
-                  className="origin-center opacity-80 group-hover:opacity-100 transition-opacity w-full max-w-72 overflow-hidden"
-                  style={{ willChange: "transform" }}
-                >
-                  <div className="w-full" style={{ transformOrigin: "center" }}>
-                    <motion.div
-                      layout={false}
-                      initial={{ opacity: 1, scale: 1 }}
-                      animate={{
-                        opacity: open ? 0 : 1,
-                        scale: open ? 0.95 : 1,
-                      }}
-                      transition={
-                        open
-                          ? { duration: 0 }
-                          : { duration: 0.16, ease: "easeOut", delay: 0.12 }
-                      }
-                      style={{
-                        willChange: "opacity, transform",
-                        pointerEvents: open ? "none" : "auto",
-                      }}
-                      className="w-full"
-                    >
-                      {/* Compact root + scale display (smaller) */}
-                      <div className="flex items-center gap-2 px-3">
-                        <div className="flex items-center justify-center bg-white/6 rounded-full w-8 h-8">
-                          <span className="text-white text-xs font-semibold">
-                            {rootNote}
-                          </span>
-                        </div>
-                        <div className="flex flex-col items-start">
-                          <span className="text-xs text-white/90 font-medium">
-                            {scale}
-                          </span>
-                          <span className="text-[9px] text-white/50 uppercase">
-                            Scale
-                          </span>
-                        </div>
-                      </div>
-                    </motion.div>
-                  </div>
-                </motion.div>
-              </div>
-            </motion.div>
+            <TriggerContent ref={containerRef} />
           </DynamicIslandTrigger>
 
           <DynamicIslandContent side="bottom" align="center">
