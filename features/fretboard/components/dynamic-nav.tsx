@@ -33,7 +33,6 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-// Updated Imports based on the new API
 import {
   DynamicIsland,
   DynamicIslandCollapsed,
@@ -51,7 +50,7 @@ function CloseButton() {
       whileHover={{ scale: 1.1, backgroundColor: "rgba(255,255,255,0.15)" }}
       whileTap={{ scale: 0.9 }}
       onClick={(e) => {
-        e.stopPropagation(); // Prevent triggering other clicks
+        e.stopPropagation();
         setIsOpen(false);
       }}
       className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-white/60 transition-colors cursor-pointer"
@@ -60,6 +59,13 @@ function CloseButton() {
     </motion.div>
   );
 }
+
+// -----------------------------------------------------------------------------
+// Helper: Vertical Divider (Hidden on Mobile)
+// -----------------------------------------------------------------------------
+const Divider = () => (
+  <div className="hidden md:block w-px h-8 bg-white/10 mx-1" />
+);
 
 // -----------------------------------------------------------------------------
 // Main Component
@@ -100,7 +106,7 @@ export function FretboardDynamicIsland() {
             "z-10"
           )}
         >
-          {/* Morphing Root Badge (Source) */}
+          {/* Morphing Root Badge */}
           <motion.div
             layoutId="root-badge"
             className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0"
@@ -117,7 +123,7 @@ export function FretboardDynamicIsland() {
           <div className="flex flex-col items-start pr-1">
             <motion.span
               layoutId="scale-value"
-              className="text-xs text-white/90 font-medium"
+              className="text-xs text-white/90 font-medium whitespace-nowrap"
             >
               {scale}
             </motion.span>
@@ -135,11 +141,10 @@ export function FretboardDynamicIsland() {
       {/* EXPANDED VIEW                                                     */}
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandExpanded>
-        <div className="flex flex-col p-6 w-full max-w-200 min-w-150">
+        <div className="flex flex-col p-4 md:p-6 w-full max-w-[90vw] md:max-w-150">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              {/* Morphing Root Badge (Destination) */}
               <motion.div
                 layoutId="root-badge"
                 className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8"
@@ -152,7 +157,6 @@ export function FretboardDynamicIsland() {
                 </motion.span>
               </motion.div>
 
-              {/* Scale Info */}
               <div className="flex flex-col items-start">
                 <motion.span
                   layoutId="scale-value"
@@ -174,15 +178,15 @@ export function FretboardDynamicIsland() {
 
           {/* Content Body */}
           <div className="flex-1 flex flex-col gap-6">
-            {/* Chromatic Scale */}
-            <div className="w-full">
+            {/* Chromatic Scale*/}
+            <div className="w-full overflow-x-auto no-scrollbar">
               <ChromaticScale />
             </div>
 
-            {/* Controls Row */}
-            <div className="flex items-center gap-2 p-2 rounded-xl bg-white/5 border border-white/10">
+            {/* Mobile: Grid (2 cols), Desktop: Flex Row */}
+            <div className="grid grid-cols-2 md:flex md:items-center gap-y-4 gap-x-2 p-3 rounded-xl bg-white/5 border border-white/10">
               {/* 1. Root Selector */}
-              <div className="flex flex-col gap-1.5 flex-1">
+              <div className="flex flex-col gap-1.5 md:flex-1">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Root
                 </span>
@@ -206,10 +210,10 @@ export function FretboardDynamicIsland() {
                 </Select>
               </div>
 
-              <div className="w-px h-8 bg-white/10" />
+              <Divider />
 
               {/* 2. Scale Selector */}
-              <div className="flex flex-col gap-1.5 flex-[1.5]">
+              <div className="flex flex-col gap-1.5 md:flex-[1.5]">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Scale
                 </span>
@@ -233,10 +237,10 @@ export function FretboardDynamicIsland() {
                 </Select>
               </div>
 
-              <div className="w-px h-8 bg-white/10" />
+              <Divider />
 
-              {/* 3. Tuning Selector */}
-              <div className="flex flex-col gap-1.5 flex-[1.5]">
+              {/* 3. Tuning Selector - Spans 2 cols on mobile to fit long text */}
+              <div className="flex flex-col gap-1.5 col-span-2 md:col-span-1 md:flex-[1.5]">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Tuning
                 </span>
@@ -246,7 +250,7 @@ export function FretboardDynamicIsland() {
                 >
                   <SelectTrigger
                     size="sm"
-                    className="h-9 bg-transparent border-none text-white hover:bg-white/5 focus:ring-0"
+                    className="h-9 bg-transparent border-none text-white hover:bg-white/5 focus:ring-0 text-left"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -260,10 +264,10 @@ export function FretboardDynamicIsland() {
                 </Select>
               </div>
 
-              <div className="w-px h-8 bg-white/10" />
+              <Divider />
 
               {/* 4. Frets Selector */}
-              <div className="flex flex-col gap-1.5 w-20">
+              <div className="flex flex-col gap-1.5 md:w-20">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Frets
                 </span>
@@ -289,10 +293,10 @@ export function FretboardDynamicIsland() {
                 </Select>
               </div>
 
-              <div className="w-px h-8 bg-white/10" />
+              <Divider />
 
               {/* 5. Notation Toggle */}
-              <div className="flex flex-col gap-1.5 w-24">
+              <div className="flex flex-col gap-1.5 md:w-24">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Notation
                 </span>
@@ -302,7 +306,7 @@ export function FretboardDynamicIsland() {
                     v && setNotationPref(v as "sharp" | "flat")
                   }
                   type="single"
-                  className="bg-transparent gap-1 px-1"
+                  className="bg-transparent gap-1 px-1 justify-start md:justify-center"
                 >
                   {NOTATION_OPTIONS.map((opt) => (
                     <ToggleGroupItem
@@ -323,7 +327,7 @@ export function FretboardDynamicIsland() {
             </div>
 
             {/* MiniMap List */}
-            <div className="w-full">
+            <div className="w-full overflow-x-auto no-scrollbar">
               <MiniMapList />
             </div>
           </div>
