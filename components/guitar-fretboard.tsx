@@ -199,11 +199,11 @@ const Fret = React.memo<FretProps>(
         className="relative flex flex-col shrink-0"
         style={{ width: `${width}px`, height }}
       >
-        <div className="absolute right-0 top-0 bottom-0 w-0.5 bg-linear-to-r from-zinc-600 via-zinc-400 to-zinc-600 shadow-sm z-20 pointer-events-none" />
+        <div className="absolute right-0 top-0 bottom-0 w-0.5 bg-linear-to-r from-zinc-600 via-zinc-400 to-zinc-600 shadow-sm z-10 pointer-events-none" />
 
         <FretMarkers fretNumber={fretNumber} />
 
-        <div className="relative flex flex-col z-10" style={{ height }}>
+        <div className="relative flex flex-col z-20" style={{ height }}>
           {fretboardMatrix.map((stringNotes, stringIdx) => (
             <GuitarString
               key={stringIdx}
