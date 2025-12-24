@@ -6,53 +6,74 @@ import {
   AnimatePresence,
   motion,
   MotionConfig,
-  Transition,
-  useWillChange,
-  Variants,
+  type HTMLMotionProps,
 } from "framer-motion";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
+import { FocusScope } from "@radix-ui/react-focus-scope";
+import * as VisuallyHidden from "@radix-ui/react-visually-hidden";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import { cn } from "@/lib/utils";
 
 // -----------------------------------------------------------------------------
-// Animation Physics & Variants
+// Constants & Configuration
 // -----------------------------------------------------------------------------
 
-const BOUNCE_VARIANTS: Transition = {
-  type: "spring",
-  stiffness: 400,
-  damping: 30,
-  mass: 1,
-};
-
-// Based on the article: Blur content slightly during the transition
-// to smooth out text anti-aliasing artifacts during resize.
-const CONTENT_VARIANTS: Variants = {
-  expanded: {
-    opacity: 1,
-    scale: 1,
-    filter: "blur(0px)",
-    transition: { type: "spring", duration: 0.3, delay: 0.05 },
+const ISLAND_CONFIG = {
+  // Physics for the container resize
+  spring: {
+    type: "spring",
+    stiffness: 300,
+    damping: 30,
+    mass: 1,
   },
-  collapsed: {
-    opacity: 0,
-    scale: 0.9,
-    filter: "blur(10px)",
-    transition: { duration: 0.1 },
+  // Fade timings for content
+  animation: {
+    collapsed: {
+      duration: 0.1,
+    },
+    expanded: {
+      durationIn: 0.3,
+      durationOut: 0.05,
+      delayIn: 0.1,
+    },
+    opacity: {
+      hidden: 0,
+      visible: 1,
+    },
   },
-};
+  // Sizing constraints
+  dimensions: {
+    collapsedHeight: 46,
+    collapsedMinWidth: 100,
+    borderRadiusOpen: 28,
+    borderRadiusClosed: 24,
+  },
+  // Visual styles
+  visuals: {
+    shadow: {
+      open: "shadow-[0_8px_40px_rgba(0,0,0,0.22)] border border-white/10",
+      closed: "shadow-[0_2px_10px_rgba(0,0,0,0.1)] border border-transparent",
+    },
+    base: "bg-black text-neutral-50",
+  },
+  // Z-index and positioning
+  layout: {
+    zIndex: "z-50",
+    topOffset: "top-6",
+  },
+} as const;
 
 // -----------------------------------------------------------------------------
 // Context
 // -----------------------------------------------------------------------------
 
-type DynamicIslandContextValue = {
+interface DynamicIslandContextValue {
   isOpen: boolean;
   setIsOpen: (value: boolean) => void;
-};
+}
 
-const DynamicIslandContext = React.createContext<
-  DynamicIslandContextValue | undefined
->(undefined);
+const DynamicIslandContext =
+  React.createContext<DynamicIslandContextValue | null>(null);
 
 export function useDynamicIsland() {
   const context = React.useContext(DynamicIslandContext);
@@ -63,44 +84,18 @@ export function useDynamicIsland() {
 }
 
 // -----------------------------------------------------------------------------
-// Container Component (The "Island")
+// Sub-Components
 // -----------------------------------------------------------------------------
 
-interface DynamicIslandContainerProps {
+interface DynamicIslandContainerProps extends HTMLMotionProps<"div"> {
   children: React.ReactNode;
-  className?: string;
 }
 
 const DynamicIslandContainer = React.forwardRef<
   HTMLDivElement,
   DynamicIslandContainerProps
->(({ children, className }, ref) => {
+>(({ children, className, ...props }, ref) => {
   const { isOpen } = useDynamicIsland();
-  const willChange = useWillChange();
-  const [isAnimating, setIsAnimating] = React.useState(false);
-
-  // Clean up timer on unmount to prevent memory leaks
-  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-
-  const handleAnimationStart = () => {
-    setIsAnimating(true);
-
-    // Clear any existing timer if the user clicks really fast
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-    // Stop the blur after 300ms.
-    // This is the "Visual" end of the movement, even if the spring
-    // physics keeps moving slightly for another 200-300ms.
-    timeoutRef.current = setTimeout(() => {
-      setIsAnimating(false);
-    }, 300);
-  };
-
-  React.useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
 
   return (
     <motion.div
@@ -108,46 +103,42 @@ const DynamicIslandContainer = React.forwardRef<
       layout
       initial={false}
       animate={{
-        width: isOpen ? "auto" : "fit-content",
-        height: isOpen ? "auto" : "fit-content",
-        filter: isAnimating ? "blur(2px)" : "blur(0px)",
+        borderRadius: isOpen
+          ? ISLAND_CONFIG.dimensions.borderRadiusOpen
+          : ISLAND_CONFIG.dimensions.borderRadiusClosed,
       }}
-      transition={{
-        type: "spring",
-        stiffness: 400,
-        damping: 30,
-        mass: 1,
-        filter: { duration: 0 },
-      }}
-      onLayoutAnimationStart={handleAnimationStart}
-      style={{
-        willChange,
-        borderRadius: isOpen ? "24px" : "50px",
-        backfaceVisibility: "hidden",
-      }}
+      transition={ISLAND_CONFIG.spring}
       className={cn(
-        "relative overflow-hidden bg-black text-neutral-50 shadow-2xl mx-auto",
-        "flex flex-col items-center justify-start",
-        "max-w-[calc(100vw-2rem)]",
+        "relative mx-auto flex flex-col items-center justify-start overflow-hidden",
+        "transition-colors duration-300",
+        ISLAND_CONFIG.visuals.base,
+        isOpen
+          ? ISLAND_CONFIG.visuals.shadow.open
+          : ISLAND_CONFIG.visuals.shadow.closed,
         className
       )}
+      style={{
+        willChange: "width, height, border-radius",
+        transform: "translate3d(0,0,0)",
+        backfaceVisibility: "hidden",
+        minWidth: isOpen ? 0 : ISLAND_CONFIG.dimensions.collapsedMinWidth,
+        height: isOpen ? "auto" : ISLAND_CONFIG.dimensions.collapsedHeight,
+      }}
+      {...props}
     >
-      <div className="relative w-full h-full">{children}</div>
+      <div className="relative h-full w-full">{children}</div>
     </motion.div>
   );
 });
 DynamicIslandContainer.displayName = "DynamicIslandContainer";
-// -----------------------------------------------------------------------------
-// Sub-Components
-// -----------------------------------------------------------------------------
 
-export const DynamicIslandCollapsed = ({
+export function DynamicIslandCollapsed({
   children,
   className,
 }: {
   children: React.ReactNode;
   className?: string;
-}) => {
+}) {
   const { isOpen, setIsOpen } = useDynamicIsland();
 
   return (
@@ -156,15 +147,17 @@ export const DynamicIslandCollapsed = ({
         <motion.button
           key="collapsed"
           type="button"
-          layoutId="island-collapsed-content"
-          initial={{ opacity: 0, scale: 0.8, filter: "blur(5px)" }}
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-          exit={{ opacity: 0, scale: 0.8, filter: "blur(5px)" }}
-          transition={{ duration: 0.2 }}
+          initial={{ opacity: ISLAND_CONFIG.animation.opacity.hidden }}
+          animate={{ opacity: ISLAND_CONFIG.animation.opacity.visible }}
+          exit={{ opacity: ISLAND_CONFIG.animation.opacity.hidden }}
+          transition={{ duration: ISLAND_CONFIG.animation.collapsed.duration }}
           onClick={() => setIsOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls="dynamic-island-content"
           className={cn(
-            "relative z-10 flex items-center justify-center bg-transparent border-none p-0",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:ring-offset-2 focus-visible:ring-offset-black",
+            "flex h-full w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap z-20",
+            "outline-none focus-visible:ring-2 focus-visible:ring-white/20",
             className
           )}
         >
@@ -173,15 +166,17 @@ export const DynamicIslandCollapsed = ({
       )}
     </AnimatePresence>
   );
-};
+}
 
-export const DynamicIslandExpanded = ({
+export function DynamicIslandExpanded({
   children,
   className,
+  title = "Dynamic Island",
 }: {
   children: React.ReactNode;
   className?: string;
-}) => {
+  title?: string;
+}) {
   const { isOpen } = useDynamicIsland();
 
   return (
@@ -189,56 +184,44 @@ export const DynamicIslandExpanded = ({
       {isOpen && (
         <motion.div
           key="expanded"
-          variants={CONTENT_VARIANTS}
-          initial="collapsed"
-          animate="expanded"
-          exit="collapsed"
-          className={cn("w-full h-full", "min-w-75 md:min-w-100", className)}
+          initial={{ opacity: ISLAND_CONFIG.animation.opacity.hidden }}
+          animate={{
+            opacity: ISLAND_CONFIG.animation.opacity.visible,
+            transition: {
+              duration: ISLAND_CONFIG.animation.expanded.durationIn,
+              delay: ISLAND_CONFIG.animation.expanded.delayIn,
+            },
+          }}
+          exit={{
+            opacity: ISLAND_CONFIG.animation.opacity.hidden,
+            transition: {
+              duration: ISLAND_CONFIG.animation.expanded.durationOut,
+            },
+          }}
+          className={cn("w-full overflow-hidden", className)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dynamic-island-title"
+          id="dynamic-island-content"
         >
-          {children}
+          <VisuallyHidden.Root id="dynamic-island-title">
+            {title}
+          </VisuallyHidden.Root>
+          <FocusScope loop trapped>
+            {children}
+          </FocusScope>
         </motion.div>
       )}
     </AnimatePresence>
   );
-};
-
-// -----------------------------------------------------------------------------
-// Typography Components
-// -----------------------------------------------------------------------------
-
-export const DynamicIslandTitle = ({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"h3">) => (
-  <motion.h3
-    layout="position"
-    className={cn("text-sm font-semibold tracking-tight text-white", className)}
-    {...(props as any)}
-  >
-    {children}
-  </motion.h3>
-);
-
-export const DynamicIslandDescription = ({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"p">) => (
-  <motion.p
-    layout="position"
-    className={cn("text-xs text-neutral-400 leading-snug", className)}
-    {...(props as any)}
-  >
-    {children}
-  </motion.p>
-);
+}
 
 // -----------------------------------------------------------------------------
 // Root Component
 // -----------------------------------------------------------------------------
 
-interface DynamicIslandProps extends React.ComponentPropsWithoutRef<"div"> {
+interface DynamicIslandProps extends HTMLMotionProps<"div"> {
+  children: React.ReactNode;
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -249,33 +232,15 @@ export const DynamicIsland = React.forwardRef<
   DynamicIslandProps
 >(
   (
-    {
-      children,
-      defaultOpen = false,
-      open: controlledOpen,
-      onOpenChange,
-      className,
-      ...props
-    },
+    { children, defaultOpen = false, open, onOpenChange, className, ...props },
     ref
   ) => {
-    // SSR Safe Mounting
     const [mounted, setMounted] = React.useState(false);
-
-    // Internal State
-    const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
-    const isControlled = controlledOpen !== undefined;
-    const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
-
-    const setIsOpen = React.useCallback(
-      (value: boolean) => {
-        if (!isControlled) {
-          setUncontrolledOpen(value);
-        }
-        onOpenChange?.(value);
-      },
-      [isControlled, onOpenChange]
-    );
+    const [isOpen, setIsOpen] = useControllableState({
+      prop: open,
+      defaultProp: defaultOpen,
+      onChange: onOpenChange,
+    });
 
     React.useEffect(() => {
       setMounted(true);
@@ -284,17 +249,30 @@ export const DynamicIsland = React.forwardRef<
     if (!mounted) return null;
 
     return (
-      <DynamicIslandContext.Provider value={{ isOpen, setIsOpen }}>
+      <DynamicIslandContext.Provider
+        value={{ isOpen: !!isOpen, setIsOpen: (value) => setIsOpen(value) }}
+      >
         {createPortal(
-          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none">
-            <MotionConfig transition={BOUNCE_VARIANTS}>
+          <div
+            className={cn(
+              "fixed left-0 right-0 flex flex-col items-center pointer-events-none",
+              ISLAND_CONFIG.layout.topOffset,
+              ISLAND_CONFIG.layout.zIndex
+            )}
+          >
+            <MotionConfig transition={ISLAND_CONFIG.spring}>
               <DismissableLayer
+                asChild
                 className="pointer-events-auto"
                 onPointerDownOutside={() => setIsOpen(false)}
-                onFocusOutside={() => setIsOpen(false)}
+                onFocusOutside={(event) => event.preventDefault()}
                 onEscapeKeyDown={() => setIsOpen(false)}
               >
-                <DynamicIslandContainer ref={ref} className={className}>
+                <DynamicIslandContainer
+                  ref={ref}
+                  className={className}
+                  {...props}
+                >
                   {children}
                 </DynamicIslandContainer>
               </DismissableLayer>

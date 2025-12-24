@@ -6,13 +6,13 @@ import { ChromaticScale } from "@/features/fretboard/components/chromatic-scale"
 import { MiniMapList } from "@/features/fretboard/components/list";
 import { useAtom, useSetAtom } from "jotai";
 import {
-  activePatternAtom,
-  activePatternPositionAtom,
   rootNoteAtom,
   scaleAtom,
   numFretsAtom,
   tuningAtom,
   notationPrefAtom,
+  activePatternAtom,
+  activePatternPositionAtom,
 } from "@/store/atoms";
 import {
   NOTES,
@@ -47,6 +47,9 @@ function CloseButton() {
   const { setIsOpen } = useDynamicIsland();
   return (
     <motion.div
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.5 }}
       whileHover={{ scale: 1.1, backgroundColor: "rgba(255,255,255,0.15)" }}
       whileTap={{ scale: 0.9 }}
       onClick={(e) => {
@@ -60,25 +63,64 @@ function CloseButton() {
   );
 }
 
-// -----------------------------------------------------------------------------
-// Helper: Vertical Divider (Hidden on Mobile)
-// -----------------------------------------------------------------------------
 const Divider = () => (
   <div className="hidden md:block w-px h-8 bg-white/10 mx-1" />
+);
+
+// -----------------------------------------------------------------------------
+// Shared Header with Layout Position Locking
+// -----------------------------------------------------------------------------
+const IslandHeader = ({
+  rootNote,
+  scale,
+  showClose = false,
+  isExpanded = false,
+}: {
+  rootNote: string;
+  scale: string;
+  showClose?: boolean;
+  isExpanded?: boolean;
+}) => (
+  // layout="position" is the key here. It prevents diagonal screen-interpolation.
+  <motion.div
+    layout="position"
+    className="flex items-center justify-between w-full"
+  >
+    <div className="flex items-center gap-3">
+      {/* Badge Morph */}
+      <motion.div
+        layoutId="root-badge"
+        className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0"
+      >
+        <span className="text-white text-xs font-semibold">{rootNote}</span>
+      </motion.div>
+
+      {/* Text Container Morph */}
+      <motion.div
+        layoutId="scale-info"
+        className="flex flex-col items-start pr-1"
+      >
+        <span className="text-xs text-white/90 font-medium whitespace-nowrap">
+          {scale}
+        </span>
+        <span className="text-[9px] text-white/50 uppercase">Scale</span>
+      </motion.div>
+    </div>
+
+    {showClose && <CloseButton />}
+  </motion.div>
 );
 
 // -----------------------------------------------------------------------------
 // Main Component
 // -----------------------------------------------------------------------------
 export function FretboardDynamicIsland() {
-  // Read state
   const [rootNote] = useAtom(rootNoteAtom);
   const [scale] = useAtom(scaleAtom);
   const [numFrets] = useAtom(numFretsAtom);
   const [tuning] = useAtom(tuningAtom);
   const [notationPref] = useAtom(notationPrefAtom);
 
-  // Setters
   const setRootNote = useSetAtom(rootNoteAtom);
   const setScale = useSetAtom(scaleAtom);
   const setNumFrets = useSetAtom(numFretsAtom);
@@ -87,7 +129,6 @@ export function FretboardDynamicIsland() {
   const setActivePattern = useSetAtom(activePatternAtom);
   const setActivePatternPosition = useSetAtom(activePatternPositionAtom);
 
-  // Helper to reset pattern when settings change
   const handleSettingChange = (setter: any, value: any) => {
     setter(value);
     setActivePattern(null);
@@ -100,40 +141,9 @@ export function FretboardDynamicIsland() {
       {/* COLLAPSED VIEW                                                    */}
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandCollapsed>
-        <div
-          className={cn(
-            "relative flex items-center gap-3 px-4 h-12 w-fit",
-            "z-10"
-          )}
-        >
-          {/* Morphing Root Badge */}
-          <motion.div
-            layoutId="root-badge"
-            className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0"
-          >
-            <motion.span
-              layoutId="root-text"
-              className="text-white text-xs font-semibold"
-            >
-              {rootNote}
-            </motion.span>
-          </motion.div>
-
-          {/* Scale Info */}
-          <div className="flex flex-col items-start pr-1">
-            <motion.span
-              layoutId="scale-value"
-              className="text-xs text-white/90 font-medium whitespace-nowrap"
-            >
-              {scale}
-            </motion.span>
-            <motion.span
-              layoutId="scale-label"
-              className="text-[9px] text-white/50 uppercase"
-            >
-              Scale
-            </motion.span>
-          </div>
+        {/* Exact padding match: pt-3 px-4 matches the expanded header position */}
+        <div className="relative flex items-start px-4 pt-3 pb-3 w-fit z-10">
+          <IslandHeader rootNote={rootNote} scale={scale} />
         </div>
       </DynamicIslandCollapsed>
 
@@ -141,51 +151,31 @@ export function FretboardDynamicIsland() {
       {/* EXPANDED VIEW                                                     */}
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandExpanded>
-        <div className="flex flex-col p-4 md:p-6 w-full max-w-[90vw] md:max-w-150">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <motion.div
-                layoutId="root-badge"
-                className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8"
-              >
-                <motion.span
-                  layoutId="root-text"
-                  className="text-white text-xs font-semibold"
-                >
-                  {rootNote}
-                </motion.span>
-              </motion.div>
-
-              <div className="flex flex-col items-start">
-                <motion.span
-                  layoutId="scale-value"
-                  className="text-xs text-white/90 font-medium"
-                >
-                  {scale}
-                </motion.span>
-                <motion.span
-                  layoutId="scale-label"
-                  className="text-[9px] text-white/50 uppercase"
-                >
-                  Scale
-                </motion.span>
-              </div>
-            </div>
-
-            <CloseButton />
+        <div className="flex flex-col w-full max-w-[90vw] md:max-w-150">
+          {/* Header Area - Matches Collapsed Padding Exactly */}
+          <div className="px-4 pt-3 pb-3 mb-2">
+            <IslandHeader
+              rootNote={rootNote}
+              scale={scale}
+              showClose
+              isExpanded
+            />
           </div>
 
-          {/* Content Body */}
-          <div className="flex-1 flex flex-col gap-6">
-            {/* Chromatic Scale*/}
+          {/* Body Content - Fades in separately */}
+          <motion.div
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, duration: 0.2 }}
+            className="flex-1 flex flex-col gap-6 px-4 pb-6 md:px-6 md:pb-6"
+          >
+            {/* Chromatic Scale */}
             <div className="w-full overflow-x-auto no-scrollbar">
               <ChromaticScale />
             </div>
 
-            {/* Mobile: Grid (2 cols), Desktop: Flex Row */}
+            {/* Controls Grid */}
             <div className="grid grid-cols-2 md:flex md:items-center gap-y-4 gap-x-2 p-3 rounded-xl bg-white/5 border border-white/10">
-              {/* 1. Root Selector */}
               <div className="flex flex-col gap-1.5 md:flex-1">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Root
@@ -212,7 +202,6 @@ export function FretboardDynamicIsland() {
 
               <Divider />
 
-              {/* 2. Scale Selector */}
               <div className="flex flex-col gap-1.5 md:flex-[1.5]">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Scale
@@ -239,7 +228,6 @@ export function FretboardDynamicIsland() {
 
               <Divider />
 
-              {/* 3. Tuning Selector - Spans 2 cols on mobile to fit long text */}
               <div className="flex flex-col gap-1.5 col-span-2 md:col-span-1 md:flex-[1.5]">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Tuning
@@ -266,7 +254,6 @@ export function FretboardDynamicIsland() {
 
               <Divider />
 
-              {/* 4. Frets Selector */}
               <div className="flex flex-col gap-1.5 md:w-20">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Frets
@@ -295,7 +282,6 @@ export function FretboardDynamicIsland() {
 
               <Divider />
 
-              {/* 5. Notation Toggle */}
               <div className="flex flex-col gap-1.5 md:w-24">
                 <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
                   Notation
@@ -326,11 +312,10 @@ export function FretboardDynamicIsland() {
               </div>
             </div>
 
-            {/* MiniMap List */}
             <div className="w-full overflow-x-auto no-scrollbar">
               <MiniMapList />
             </div>
-          </div>
+          </motion.div>
         </div>
       </DynamicIslandExpanded>
     </DynamicIsland>
