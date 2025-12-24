@@ -155,7 +155,7 @@ const FretboardNut = React.memo<FretboardNutProps>(
         {fretboardMatrix.map((string, i) => (
           <div
             key={i}
-            className="flex items-center justify-center border-b border-white/5 last:border-0 relative"
+            className="flex items-center justify-center  relative"
             style={{ height: rowHeight }}
           >
             <span
@@ -214,10 +214,6 @@ const Fret = React.memo<FretProps>(
             />
           ))}
         </div>
-
-        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 translate-y-full text-[9px] text-white/20 select-none">
-          {fretNumber}
-        </div>
       </div>
     );
   }
@@ -264,7 +260,7 @@ const GuitarString = React.memo<GuitarStringProps>(
 
     return (
       <div
-        className="relative flex justify-center items-center border-b border-white/5 last:border-0"
+        className="relative flex justify-center items-center"
         style={{ height: rowHeight }}
       >
         <div
