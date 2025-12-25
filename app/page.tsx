@@ -7,17 +7,13 @@ export default function Home() {
   return (
     <>
       {/* Top row */}
-      <header className="relative z-50 h-32 flex items-center justify-center px-6 bg-secondary">
-        <FretboardDynamicIsland />
-      </header>
+      <FretboardDynamicIsland />
 
-      {/* Main */}
-      <main className="flex-1 flex flex-col">
-        <div className="w-full flex flex-1 bg-secondary"></div>
-      </main>
+      {/* Main - scrollable content with padding for fixed fretboard */}
+      <main className="flex-1 flex flex-col overflow-y-auto pb-96 bg-secondary"></main>
 
-      {/* Bottom */}
-      <footer className=" flex-none flex items-center justify-center">
+      {/* Bottom - fixed fretboard */}
+      <footer className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-center rounded-l-lg">
         <FretboardFooter />
       </footer>
     </>
