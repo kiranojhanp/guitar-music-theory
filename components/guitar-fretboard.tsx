@@ -17,8 +17,10 @@ const INTERVAL_COLORS: Record<string, string> = {
   "3m": "#A8E6CF",
   "3M": "#FFB3BA",
   "4P": "#B5EAD7",
+  "4A": "#A8D8EA",
   "5d": "#A8D8EA",
   "5P": "#A0E7E5",
+  "5A": "#E0BBE4",
   "6m": "#E0BBE4",
   "6M": "#C7CEEA",
   "7m": "#D8BFD8",
@@ -34,7 +36,7 @@ const CONSTANTS = {
   ANIMATION_DURATION_MS: 150,
   NOTE_SUSTAIN_SECONDS: 2.5,
   AUDIO_RELEASE: 1,
-  AUDIO_VOLUME: -5,
+  AUDIO_VOLUME: -8,
 } as const;
 
 const AUDIO_BASE_URL =
@@ -89,15 +91,18 @@ const getFretWidth = (i: number) =>
     ? CONSTANTS.NUT_WIDTH_PX
     : CONSTANTS.FRET_BASE_WIDTH_PX * Math.pow(CONSTANTS.FRET_DECAY_FACTOR, i);
 
+export type NotationMode = "interval" | "note";
+
 interface GuitarFretboardProps {
   tuning?: string[];
-  highlightedNotes?: "all" | string[];
+  highlightedNotes?: string[];
   rootNote?: string;
   tuningOffset?: number;
   numFrets?: number;
+  /** Controls whether to show interval name (3m) or note name (C#) */
+  notationMode?: NotationMode;
 }
 
-// Internal Interfaces for Refs
 interface StringLayerRef {
   pluck: (index: number) => void;
 }
@@ -146,11 +151,6 @@ const useGuitarAudio = () => {
 // 4. SUB-COMPONENTS
 // ============================================================================
 
-/**
- * INDIVIDUAL STRING
- * Uses direct DOM manipulation to animate.
- * ZERO REACT RENDERS on interaction.
- */
 const SingleString = React.forwardRef<SingleStringRef, { index: number }>(
   ({ index }, ref) => {
     const stringDivRef = React.useRef<HTMLDivElement>(null);
@@ -159,17 +159,9 @@ const SingleString = React.forwardRef<SingleStringRef, { index: number }>(
       vibrate: () => {
         const el = stringDivRef.current;
         if (!el) return;
-
-        // 1. Remove class to reset
         el.classList.remove("animate-string");
-
-        // 2. Force browser Reflow (Critical for restarting CSS animation instantly)
         void el.offsetWidth;
-
-        // 3. Add class to start animation
         el.classList.add("animate-string");
-
-        // 4. Cleanup class after animation ends (optional, helps cleanliness)
         setTimeout(() => {
           if (el) el.classList.remove("animate-string");
         }, CONSTANTS.ANIMATION_DURATION_MS);
@@ -180,7 +172,7 @@ const SingleString = React.forwardRef<SingleStringRef, { index: number }>(
       <div className="flex-1 relative flex items-center w-full justify-center">
         <div
           ref={stringDivRef}
-          className="w-full bg-linear-to-b from-zinc-400 to-zinc-600 shadow-[0_1px_2px_rgba(0,0,0,0.5)] transition-transform will-change-transform"
+          className="w-full bg-linear-to-b from-zinc-400 to-zinc-600 shadow-[0_1px_2px_rgba(0,0,0,0.5)] will-change-transform"
           style={{
             height: `${
               CONSTANTS.STRING_BASE_THICKNESS +
@@ -194,10 +186,6 @@ const SingleString = React.forwardRef<SingleStringRef, { index: number }>(
 );
 SingleString.displayName = "SingleString";
 
-/**
- * STRING LAYER MANAGER
- * Just a pass-through for refs. No State.
- */
 const StringLayer = React.forwardRef<StringLayerRef, { strings: string[] }>(
   ({ strings }, ref) => {
     const stringRefs = React.useRef<(SingleStringRef | null)[]>([]);
@@ -227,7 +215,7 @@ StringLayer.displayName = "StringLayer";
 
 /**
  * FRET LAYER
- * Completely static logic wrapped in Memo.
+ * Handles the logic for displaying notes.
  */
 const FretLayer = React.memo(
   ({
@@ -236,97 +224,125 @@ const FretLayer = React.memo(
     tuningOffset,
     rootNote,
     highlightedNotes,
+    notationMode,
     onInteract,
   }: {
     numFrets: number;
     strings: string[];
     tuningOffset: number;
     rootNote: string;
-    highlightedNotes: "all" | string[];
+    highlightedNotes: string[];
+    notationMode: NotationMode;
     onInteract: (stringIdx: number, note: string) => void;
-  }) => (
-    <>
-      {Array.from({ length: numFrets + 1 }).map((_, fretNum) => {
-        const width = getFretWidth(fretNum);
-        const isNut = fretNum === 0;
-        const isOctave = fretNum === 12 || fretNum === 24;
-        const isSingleInlay =
-          !isNut && !isOctave && [3, 5, 7, 9].includes(fretNum % 12);
+  }) => {
+    // 1. CREATE ENHARMONIC MAP
+    // Instead of just checking if a chroma exists, we map Chroma -> Preferred Name.
+    // This ensures if the user asks for "Gb Major", we show "Gb" not "F#".
+    const activeNoteMap = React.useMemo(() => {
+      const map = new Map<number, string>();
+      highlightedNotes.forEach((note) => {
+        const chroma = Note.chroma(note);
+        // We only set it if not present, preserving the first spelling found in the array
+        if (chroma !== undefined && !map.has(chroma)) {
+          map.set(chroma, Note.pitchClass(note));
+        }
+      });
+      return map;
+    }, [highlightedNotes]);
 
-        return (
-          <div
-            key={fretNum}
-            style={{ width }}
-            className={cn(
-              "relative flex flex-col shrink-0 z-10 h-full border-r border-white/5",
-              isNut &&
-                "sticky left-0 z-50 bg-[#222] shadow-[4px_0_20px_rgba(0,0,0,0.8)] border-r-4 border-r-zinc-800"
-            )}
-          >
-            {/* Fret Wire */}
-            {!isNut && (
-              <div className="absolute right-0 top-0 bottom-0 w-1 translate-x-1/2 bg-linear-to-r from-zinc-600 via-zinc-300 to-zinc-600 shadow-sm z-30 pointer-events-none" />
-            )}
+    return (
+      <>
+        {Array.from({ length: numFrets + 1 }).map((_, fretNum) => {
+          const width = getFretWidth(fretNum);
+          const isNut = fretNum === 0;
+          const isOctave = fretNum === 12 || fretNum === 24;
+          const isSingleInlay =
+            !isNut && !isOctave && [3, 5, 7, 9].includes(fretNum % 12);
 
-            {/* Inlay Dots */}
-            {(isSingleInlay || isOctave) && (
-              <div
-                className={cn(
-                  "absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-80",
-                  isOctave && "flex-col py-6 justify-between"
-                )}
-              >
-                <div className="w-3 h-3 rounded-full bg-[#2a2a2a] shadow-inner" />
-                {isOctave && (
-                  <div className="w-3 h-3 rounded-full bg-[#2a2a2a] shadow-inner" />
-                )}
-              </div>
-            )}
+          return (
+            <div
+              key={fretNum}
+              style={{ width }}
+              className={cn(
+                "relative flex flex-col shrink-0 z-10 h-full border-r border-white/5",
+                isNut &&
+                  "sticky left-0 z-50 bg-[#222] shadow-[4px_0_20px_rgba(0,0,0,0.8)] border-r-4 border-r-zinc-800"
+              )}
+            >
+              {!isNut && (
+                <div className="absolute right-0 top-0 bottom-0 w-1 translate-x-1/2 bg-linear-to-r from-zinc-600 via-zinc-300 to-zinc-600 shadow-sm z-30 pointer-events-none" />
+              )}
 
-            {/* Note Buttons */}
-            {strings.map((openString, stringIdx) => {
-              const rawNote = Note.transpose(
-                openString,
-                Interval.fromSemitones(fretNum + tuningOffset)
-              );
-              const noteName = Note.pitchClass(rawNote);
-              const interval = Interval.distance(rootNote, noteName);
-              const simpleInterval = Interval.simplify(interval);
-              const isVisible =
-                highlightedNotes === "all" ||
-                highlightedNotes.includes(noteName);
-              const color = INTERVAL_COLORS[simpleInterval] || "#fff";
-
-              return (
+              {(isSingleInlay || isOctave) && (
                 <div
-                  key={`${fretNum}-${stringIdx}`}
-                  className="flex-1 relative flex items-center justify-center cursor-pointer group z-20"
-                  onClick={() => onInteract(stringIdx, rawNote)}
-                >
-                  {isNut && !isVisible && (
-                    <span className="text-[10px] font-bold text-zinc-500/50 group-hover:text-zinc-400 transition-colors">
-                      {noteName}
-                    </span>
+                  className={cn(
+                    "absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-80",
+                    isOctave && "flex-col py-6 justify-between"
                   )}
-
-                  {isVisible && (
-                    <button
-                      type="button"
-                      aria-label={`Play ${noteName}`}
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-zinc-900 shadow-lg border border-white/20 select-none relative z-30 transition-transform active:scale-90 hover:scale-110"
-                      style={{ backgroundColor: color }}
-                    >
-                      {simpleInterval}
-                    </button>
+                >
+                  <div className="w-3 h-3 rounded-full bg-[#2a2a2a] shadow-inner" />
+                  {isOctave && (
+                    <div className="w-3 h-3 rounded-full bg-[#2a2a2a] shadow-inner" />
                   )}
                 </div>
-              );
-            })}
-          </div>
-        );
-      })}
-    </>
-  )
+              )}
+
+              {strings.map((openString, stringIdx) => {
+                // 1. Calculate the physical note
+                const rawNote = Note.transpose(
+                  openString,
+                  Interval.fromSemitones(fretNum + tuningOffset)
+                );
+                const currentChroma = Note.chroma(rawNote);
+
+                // 2. Check visibility & get Preferred Spelling from our Map
+                const isVisible = activeNoteMap.has(currentChroma);
+                const preferredName =
+                  activeNoteMap.get(currentChroma) || Note.pitchClass(rawNote);
+
+                // 3. Calculate Interval
+                const interval = Interval.distance(rootNote, rawNote);
+                const simpleInterval = Interval.simplify(interval);
+
+                // 4. Determine Label
+                const label =
+                  notationMode === "interval" ? simpleInterval : preferredName;
+
+                // 5. Determine Color (Always based on interval function)
+                const color = INTERVAL_COLORS[simpleInterval] || "#fff";
+
+                return (
+                  <div
+                    key={`${fretNum}-${stringIdx}`}
+                    className="flex-1 relative flex items-center justify-center cursor-pointer group z-20"
+                    onClick={() => onInteract(stringIdx, rawNote)}
+                  >
+                    {/* Tiny Ghost Label on Nut */}
+                    {isNut && !isVisible && (
+                      <span className="text-[10px] font-bold text-zinc-500/50 group-hover:text-zinc-400 transition-colors">
+                        {Note.pitchClass(rawNote)}
+                      </span>
+                    )}
+
+                    {isVisible && (
+                      <button
+                        type="button"
+                        aria-label={`Play ${label}`}
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-zinc-900 shadow-lg border border-white/20 select-none relative z-30 transition-transform active:scale-90 hover:scale-110"
+                        style={{ backgroundColor: color }}
+                      >
+                        {label}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </>
+    );
+  }
 );
 FretLayer.displayName = "FretLayer";
 
@@ -336,10 +352,11 @@ FretLayer.displayName = "FretLayer";
 
 export function GuitarFretboard({
   tuning = ["E2", "A2", "D3", "G3", "B3", "E4"],
-  highlightedNotes = "all",
+  highlightedNotes = [],
   rootNote = "C",
   tuningOffset = 0,
   numFrets = 15,
+  notationMode = "interval", // Default to interval
 }: GuitarFretboardProps) {
   const playNote = useGuitarAudio();
   const stringLayerRef = React.useRef<StringLayerRef>(null);
@@ -376,6 +393,7 @@ export function GuitarFretboard({
             tuningOffset={tuningOffset}
             rootNote={rootNote}
             highlightedNotes={highlightedNotes}
+            notationMode={notationMode}
             onInteract={handleInteract}
           />
         </div>

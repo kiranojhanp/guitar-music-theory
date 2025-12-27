@@ -167,13 +167,41 @@ export const TUNING_PRESETS = [
 /**
  * Tuning options for settings (simplified display)
  */
+/**
+ * Tuning options for settings
+ * Includes 'notes' array with specific octaves for audio playback and calculation
+ */
 export const TUNING_OPTIONS = [
-  { name: "Standard (E)", value: "E,A,D,G,B,E" },
-  { name: "Drop D", value: "D,A,D,G,B,E" },
-  { name: "Drop C", value: "C,G,C,F,A,D" },
-  { name: "Open G", value: "D,G,D,G,B,D" },
-  { name: "Open D", value: "D,A,D,F#,A,D" },
-  { name: "DADGAD", value: "D,A,D,G,A,D" },
+  {
+    name: "Standard (E)",
+    value: "standard",
+    notes: ["E2", "A2", "D3", "G3", "B3", "E4"],
+  },
+  {
+    name: "Drop D",
+    value: "drop_d",
+    notes: ["D2", "A2", "D3", "G3", "B3", "E4"],
+  },
+  {
+    name: "Drop C",
+    value: "drop_c",
+    notes: ["C2", "G2", "C3", "F3", "A3", "D4"],
+  },
+  {
+    name: "Open G",
+    value: "open_g",
+    notes: ["D2", "G2", "D3", "G3", "B3", "D4"],
+  },
+  {
+    name: "Open D",
+    value: "open_d",
+    notes: ["D2", "A2", "D3", "F#3", "A3", "D4"],
+  },
+  {
+    name: "DADGAD",
+    value: "dadgad",
+    notes: ["D2", "A2", "D3", "G3", "A3", "D4"],
+  },
 ];
 
 /**

@@ -1,6 +1,8 @@
 "use client";
 
+import React, { useMemo } from "react";
 import { useAtom, useSetAtom } from "jotai";
+import { Scale, Note } from "tonal"; // 1. Import Tonal
 import {
   rootNoteAtom,
   scaleAtom,
@@ -10,11 +12,7 @@ import {
   activePatternAtom,
   activePatternPositionAtom,
 } from "@/store/atoms";
-import {
-  NOTES,
-  SCALES,
-  TUNING_OPTIONS,
-} from "@/features/fretboard/constants/static-data";
+import { TUNING_OPTIONS } from "@/features/fretboard/constants/static-data";
 import {
   FRETS_OPTIONS,
   NOTATION_OPTIONS,
@@ -75,7 +73,7 @@ const IslandHeader = ({
 
       {/* Text Container */}
       <div className="flex flex-col items-start pr-1">
-        <span className="text-xs text-white/90 font-medium whitespace-nowrap">
+        <span className="text-xs text-white/90 font-medium whitespace-nowrap capitalize">
           {scale}
         </span>
         <span className="text-[9px] text-white/50 uppercase">Scale</span>
@@ -109,6 +107,26 @@ export function FretboardSettingsIsland() {
     setActivePattern(null);
     setActivePatternPosition(null);
   };
+
+  // ---------------------------------------------------------------------------
+  // Tonal Data Integration
+  // ---------------------------------------------------------------------------
+
+  // Generate 12 Chromatic Roots (Sharps)
+  // Tonal doesn't provide a simple "chromatic list" function, so we generate it.
+  const tonalRoots = useMemo(() => {
+    return ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  }, []);
+
+  // Fetch ALL Scale Names from Tonal
+  const tonalScales = useMemo(() => {
+    // Get all names, sort them alphabetically
+    const all = Scale.names().sort();
+
+    // Optional: Prioritize common scales at the top?
+    // For now, we just return the full sorted list.
+    return all;
+  }, []);
 
   return (
     <DynamicIsland className="w-30 data-[state=open]:w-120 data-[state=open]:h-120">
@@ -145,8 +163,8 @@ export function FretboardSettingsIsland() {
                 <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {NOTES.map((n) => (
+                <SelectContent className="max-h-50">
+                  {tonalRoots.map((n) => (
                     <SelectItem key={n} value={n}>
                       {n}
                     </SelectItem>
@@ -164,11 +182,11 @@ export function FretboardSettingsIsland() {
                 onValueChange={(v) => handleSettingChange(setScale, v)}
               >
                 <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
-                  <SelectValue />
+                  <SelectValue className="capitalize" />
                 </SelectTrigger>
-                <SelectContent>
-                  {SCALES.map((s) => (
-                    <SelectItem key={s} value={s}>
+                <SelectContent className="max-h-50">
+                  {tonalScales.map((s) => (
+                    <SelectItem key={s} value={s} className="capitalize">
                       {s}
                     </SelectItem>
                   ))}
