@@ -1,9 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { ChromaticScale } from "@/features/fretboard/components/chromatic-scale";
-import { MiniMapList } from "@/features/fretboard/components/list";
 import { useAtom, useSetAtom } from "jotai";
 import {
   rootNoteAtom,
@@ -46,75 +42,54 @@ import {
 function CloseButton() {
   const { setIsOpen } = useDynamicIsland();
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.5 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.5 }}
-      whileHover={{ scale: 1.1, backgroundColor: "rgba(255,255,255,0.15)" }}
-      whileTap={{ scale: 0.9 }}
+    <button
       onClick={(e) => {
         e.stopPropagation();
         setIsOpen(false);
       }}
-      className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-white/60 transition-colors cursor-pointer"
+      className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-white/60 hover:bg-white/20 hover:scale-110 transition-all cursor-pointer"
     >
       <span className="text-[10px]">✕</span>
-    </motion.div>
+    </button>
   );
 }
 
-const Divider = () => (
-  <div className="hidden md:block w-px h-8 bg-white/10 mx-1" />
-);
-
 // -----------------------------------------------------------------------------
-// Shared Header with Layout Position Locking
+// Shared Header
 // -----------------------------------------------------------------------------
 const IslandHeader = ({
   rootNote,
   scale,
   showClose = false,
-  isExpanded = false,
 }: {
   rootNote: string;
   scale: string;
   showClose?: boolean;
-  isExpanded?: boolean;
 }) => (
-  // layout="position" is the key here. It prevents diagonal screen-interpolation.
-  <motion.div
-    layout="position"
-    className="flex items-center justify-between w-full"
-  >
+  <div className="flex items-center justify-between w-full select-none">
     <div className="flex items-center gap-3">
-      {/* Badge Morph */}
-      <motion.div
-        layoutId="root-badge"
-        className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0"
-      >
+      {/* Badge */}
+      <div className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0">
         <span className="text-white text-xs font-semibold">{rootNote}</span>
-      </motion.div>
+      </div>
 
-      {/* Text Container Morph */}
-      <motion.div
-        layoutId="scale-info"
-        className="flex flex-col items-start pr-1"
-      >
+      {/* Text Container */}
+      <div className="flex flex-col items-start pr-1">
         <span className="text-xs text-white/90 font-medium whitespace-nowrap">
           {scale}
         </span>
         <span className="text-[9px] text-white/50 uppercase">Scale</span>
-      </motion.div>
+      </div>
     </div>
 
     {showClose && <CloseButton />}
-  </motion.div>
+  </div>
 );
 
 // -----------------------------------------------------------------------------
 // Main Component
 // -----------------------------------------------------------------------------
-export function FretboardDynamicIsland() {
+export function FretboardSettingsIsland() {
   const [rootNote] = useAtom(rootNoteAtom);
   const [scale] = useAtom(scaleAtom);
   const [numFrets] = useAtom(numFretsAtom);
@@ -136,13 +111,12 @@ export function FretboardDynamicIsland() {
   };
 
   return (
-    <DynamicIsland className="z-50">
+    <DynamicIsland className="w-30 data-[state=open]:w-120 data-[state=open]:h-120">
       {/* ----------------------------------------------------------------- */}
       {/* COLLAPSED VIEW                                                    */}
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandCollapsed>
-        {/* Exact padding match: pt-3 px-4 matches the expanded header position */}
-        <div className="relative flex items-start px-4 pt-3 pb-3 w-fit z-10">
+        <div className="py-4">
           <IslandHeader rootNote={rootNote} scale={scale} />
         </div>
       </DynamicIslandCollapsed>
@@ -150,172 +124,128 @@ export function FretboardDynamicIsland() {
       {/* ----------------------------------------------------------------- */}
       {/* EXPANDED VIEW                                                     */}
       {/* ----------------------------------------------------------------- */}
-      <DynamicIslandExpanded>
-        <div className="flex flex-col w-full max-w-[90vw] md:max-w-150">
-          {/* Header Area - Matches Collapsed Padding Exactly */}
-          <div className="px-4 pt-3 pb-3 mb-2">
-            <IslandHeader
-              rootNote={rootNote}
-              scale={scale}
-              showClose
-              isExpanded
-            />
+      <DynamicIslandExpanded className="px-5 py-4">
+        {/* Header */}
+        <div className="mb-6">
+          <IslandHeader rootNote={rootNote} scale={scale} showClose />
+        </div>
+
+        {/* Settings Grid */}
+        <div className="flex flex-col gap-4 overflow-y-auto no-scrollbar pb-2">
+          {/* Root & Scale Row */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+                Root
+              </label>
+              <Select
+                value={rootNote}
+                onValueChange={(v) => handleSettingChange(setRootNote, v)}
+              >
+                <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {NOTES.map((n) => (
+                    <SelectItem key={n} value={n}>
+                      {n}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+                Scale
+              </label>
+              <Select
+                value={scale}
+                onValueChange={(v) => handleSettingChange(setScale, v)}
+              >
+                <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCALES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          {/* Body Content - Fades in separately */}
-          <motion.div
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.2 }}
-            className="flex-1 flex flex-col gap-6 px-4 pb-6 md:px-6 md:pb-6"
-          >
-            {/* Chromatic Scale */}
-            <div className="w-full overflow-x-auto no-scrollbar">
-              <ChromaticScale />
-            </div>
+          {/* Tuning (Full Width) */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+              Tuning
+            </label>
+            <Select
+              value={tuning}
+              onValueChange={(v) => handleSettingChange(setTuning, v)}
+            >
+              <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TUNING_OPTIONS.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-            {/* Controls Grid */}
-            <div className="grid grid-cols-2 md:flex md:items-center gap-y-4 gap-x-2 p-3 rounded-xl bg-white/5 border border-white/10">
-              <div className="flex flex-col gap-1.5 md:flex-1">
-                <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
-                  Root
-                </span>
-                <Select
-                  value={rootNote}
-                  onValueChange={(v) => handleSettingChange(setRootNote, v)}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="h-9 bg-transparent border-none text-white hover:bg-white/5 focus:ring-0"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NOTES.map((n) => (
-                      <SelectItem key={n} value={n}>
-                        {n}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Divider />
-
-              <div className="flex flex-col gap-1.5 md:flex-[1.5]">
-                <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
-                  Scale
-                </span>
-                <Select
-                  value={scale}
-                  onValueChange={(v) => handleSettingChange(setScale, v)}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="h-9 bg-transparent border-none text-white hover:bg-white/5 focus:ring-0"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SCALES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Divider />
-
-              <div className="flex flex-col gap-1.5 col-span-2 md:col-span-1 md:flex-[1.5]">
-                <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
-                  Tuning
-                </span>
-                <Select
-                  value={tuning}
-                  onValueChange={(v) => handleSettingChange(setTuning, v)}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="h-9 bg-transparent border-none text-white hover:bg-white/5 focus:ring-0 text-left"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TUNING_OPTIONS.map((t) => (
-                      <SelectItem key={t.value} value={t.value}>
-                        {t.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Divider />
-
-              <div className="flex flex-col gap-1.5 md:w-20">
-                <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
-                  Frets
-                </span>
-                <Select
-                  value={String(numFrets)}
-                  onValueChange={(v) =>
-                    handleSettingChange(setNumFrets, Number(v))
-                  }
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="h-9 bg-transparent border-none text-white hover:bg-white/5 focus:ring-0"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FRETS_OPTIONS.map((f) => (
-                      <SelectItem key={f} value={String(f)}>
-                        {f}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Divider />
-
-              <div className="flex flex-col gap-1.5 md:w-24">
-                <span className="text-[10px] text-white/40 px-2 uppercase tracking-wider font-medium">
-                  Notation
-                </span>
-                <ToggleGroup
-                  value={notationPref}
-                  onValueChange={(v) =>
-                    v && setNotationPref(v as "sharp" | "flat")
-                  }
-                  type="single"
-                  className="bg-transparent gap-1 px-1 justify-start md:justify-center"
-                >
-                  {NOTATION_OPTIONS.map((opt) => (
-                    <ToggleGroupItem
-                      key={opt}
-                      value={opt}
-                      size="sm"
-                      className={cn(
-                        "h-7 w-7 p-0 rounded hover:bg-white/10",
-                        notationPref === opt && "bg-white/20 text-white"
-                      )}
-                      aria-label={opt === "sharp" ? "Sharp" : "Flat"}
-                    >
-                      {NOTATION_SYMBOLS[opt]}
-                    </ToggleGroupItem>
+          {/* Frets & Notation Row */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+                Frets
+              </label>
+              <Select
+                value={String(numFrets)}
+                onValueChange={(v) =>
+                  handleSettingChange(setNumFrets, Number(v))
+                }
+              >
+                <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FRETS_OPTIONS.map((f) => (
+                    <SelectItem key={f} value={String(f)}>
+                      {f}
+                    </SelectItem>
                   ))}
-                </ToggleGroup>
-              </div>
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="w-full overflow-x-auto no-scrollbar">
-              <MiniMapList />
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+                Notation
+              </label>
+              <ToggleGroup
+                type="single"
+                value={notationPref}
+                onValueChange={(v) => v && setNotationPref(v as any)}
+                className="justify-start gap-2"
+              >
+                {NOTATION_OPTIONS.map((opt) => (
+                  <ToggleGroupItem
+                    key={opt}
+                    value={opt}
+                    className="h-9 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10"
+                  >
+                    {NOTATION_SYMBOLS[opt]}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </div>
-          </motion.div>
+          </div>
         </div>
       </DynamicIslandExpanded>
     </DynamicIsland>
