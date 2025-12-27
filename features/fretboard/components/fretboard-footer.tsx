@@ -9,8 +9,9 @@ export const FretboardFooter = () => {
           // Drop D is E A D G B D -> [4, 9, 2, 7, 11, 2]
         */}
       <GuitarFretboard
-        tuning={[4, 9, 2, 7, 11, 4]}
+        // tuning={[4, 9, 2, 7, 11, 4]}
         highlightedNotes={["D", "A", "F#"]}
+        numFrets={24}
       />
     </>
   );
