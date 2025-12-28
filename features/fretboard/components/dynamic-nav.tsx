@@ -2,13 +2,16 @@
 
 import React, { useMemo } from "react";
 import { useAtom, useSetAtom } from "jotai";
-import { Scale, Note } from "tonal"; // 1. Import Tonal
+import { Scale, ChordType } from "tonal";
 import {
   rootNoteAtom,
   scaleAtom,
+  chordTypeAtom,
+  viewModeAtom,
   numFretsAtom,
   tuningAtom,
   notationPrefAtom,
+  accidentalModeAtom,
   activePatternAtom,
   activePatternPositionAtom,
 } from "@/store/atoms";
@@ -26,7 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DynamicIsland,
   DynamicIslandCollapsed,
@@ -57,11 +60,13 @@ function CloseButton() {
 // -----------------------------------------------------------------------------
 const IslandHeader = ({
   rootNote,
-  scale,
+  title,
+  subtitle,
   showClose = false,
 }: {
   rootNote: string;
-  scale: string;
+  title: string;
+  subtitle: string;
   showClose?: boolean;
 }) => (
   <div className="flex items-center justify-between w-full select-none">
@@ -74,9 +79,9 @@ const IslandHeader = ({
       {/* Text Container */}
       <div className="flex flex-col items-start pr-1">
         <span className="text-xs text-white/90 font-medium whitespace-nowrap capitalize">
-          {scale}
+          {title}
         </span>
-        <span className="text-[9px] text-white/50 uppercase">Scale</span>
+        <span className="text-[9px] text-white/50 uppercase">{subtitle}</span>
       </div>
     </div>
 
@@ -88,54 +93,68 @@ const IslandHeader = ({
 // Main Component
 // -----------------------------------------------------------------------------
 export function FretboardSettingsIsland() {
-  const [rootNote] = useAtom(rootNoteAtom);
-  const [scale] = useAtom(scaleAtom);
-  const [numFrets] = useAtom(numFretsAtom);
-  const [tuning] = useAtom(tuningAtom);
-  const [notationPref] = useAtom(notationPrefAtom);
+  const [rootNote, setRootNote] = useAtom(rootNoteAtom);
 
-  const setRootNote = useSetAtom(rootNoteAtom);
-  const setScale = useSetAtom(scaleAtom);
-  const setNumFrets = useSetAtom(numFretsAtom);
-  const setTuning = useSetAtom(tuningAtom);
-  const setNotationPref = useSetAtom(notationPrefAtom);
+  // Scale & Chord State
+  const [scale, setScale] = useAtom(scaleAtom);
+  const [chordType, setChordType] = useAtom(chordTypeAtom);
+  const [viewMode, setViewMode] = useAtom(viewModeAtom);
+
+  // Board Settings
+  const [numFrets, setNumFrets] = useAtom(numFretsAtom);
+  const [tuning, setTuning] = useAtom(tuningAtom);
+
+  // Notation & Visuals
+  const [notationPref, setNotationPref] = useAtom(notationPrefAtom);
+  const [accidentalMode, setAccidentalMode] = useAtom(accidentalModeAtom);
+
+  // Pattern Reset Setters
   const setActivePattern = useSetAtom(activePatternAtom);
   const setActivePatternPosition = useSetAtom(activePatternPositionAtom);
 
-  const handleSettingChange = (setter: any, value: any) => {
+  // Helper to reset patterns when structural settings change
+  const handleSettingChange = (setter: (val: any) => void, value: any) => {
     setter(value);
     setActivePattern(null);
     setActivePatternPosition(null);
   };
 
   // ---------------------------------------------------------------------------
-  // Tonal Data Integration
+  // Data Sources
   // ---------------------------------------------------------------------------
 
-  // Generate 12 Chromatic Roots (Sharps)
-  // Tonal doesn't provide a simple "chromatic list" function, so we generate it.
-  const tonalRoots = useMemo(() => {
-    return ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  }, []);
+  const tonalRoots = useMemo(
+    () => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
+    []
+  );
 
-  // Fetch ALL Scale Names from Tonal
-  const tonalScales = useMemo(() => {
-    // Get all names, sort them alphabetically
-    const all = Scale.names().sort();
+  const scaleOptions = useMemo(() => Scale.names().sort(), []);
+  const chordOptions = useMemo(() => ChordType.names().sort(), []);
 
-    // Optional: Prioritize common scales at the top?
-    // For now, we just return the full sorted list.
-    return all;
-  }, []);
+  // ---------------------------------------------------------------------------
+  // Dynamic Labels & Values
+  // ---------------------------------------------------------------------------
+
+  const isScaleMode = viewMode === "scale";
+  const currentTitle = isScaleMode ? scale : chordType;
+  const currentSubtitle = isScaleMode ? "Scale" : "Chord";
+
+  const typeOptions = isScaleMode ? scaleOptions : chordOptions;
+  const currentTypeValue = isScaleMode ? scale : chordType;
+  const setCurrentType = isScaleMode ? setScale : setChordType;
 
   return (
-    <DynamicIsland className="w-30 data-[state=open]:w-120 data-[state=open]:h-120">
+    <DynamicIsland className="w-50 data-[state=open]:w-120 data-[state=open]:h-120 transition-all duration-300">
       {/* ----------------------------------------------------------------- */}
       {/* COLLAPSED VIEW                                                    */}
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandCollapsed>
         <div className="py-4">
-          <IslandHeader rootNote={rootNote} scale={scale} />
+          <IslandHeader
+            rootNote={rootNote}
+            title={currentTitle}
+            subtitle={currentSubtitle}
+          />
         </div>
       </DynamicIslandCollapsed>
 
@@ -144,13 +163,42 @@ export function FretboardSettingsIsland() {
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandExpanded className="px-5 py-4">
         {/* Header */}
-        <div className="mb-6">
-          <IslandHeader rootNote={rootNote} scale={scale} showClose />
+        <div className="mb-4">
+          <IslandHeader
+            rootNote={rootNote}
+            title={currentTitle}
+            subtitle={currentSubtitle}
+            showClose
+          />
+        </div>
+
+        {/* 1. Mode Switcher Tabs */}
+        <div className="mb-5">
+          <Tabs
+            value={viewMode}
+            onValueChange={(v) => handleSettingChange(setViewMode, v)}
+            className="w-full"
+          >
+            <TabsList className="w-full bg-white/5 border border-white/10 h-9 p-0.5">
+              <TabsTrigger
+                value="scale"
+                className="flex-1 h-full text-xs data-[state=active]:bg-white/20"
+              >
+                Scales
+              </TabsTrigger>
+              <TabsTrigger
+                value="chord"
+                className="flex-1 h-full text-xs data-[state=active]:bg-white/20"
+              >
+                Chords
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
         {/* Settings Grid */}
         <div className="flex flex-col gap-4 overflow-y-auto no-scrollbar pb-2">
-          {/* Root & Scale Row */}
+          {/* Row 1: Root & Dynamic Type */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
@@ -175,17 +223,17 @@ export function FretboardSettingsIsland() {
 
             <div className="space-y-1.5">
               <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
-                Scale
+                {currentSubtitle} Type
               </label>
               <Select
-                value={scale}
-                onValueChange={(v) => handleSettingChange(setScale, v)}
+                value={currentTypeValue}
+                onValueChange={(v) => handleSettingChange(setCurrentType, v)}
               >
                 <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
                   <SelectValue className="capitalize" />
                 </SelectTrigger>
                 <SelectContent className="max-h-50">
-                  {tonalScales.map((s) => (
+                  {typeOptions.map((s) => (
                     <SelectItem key={s} value={s} className="capitalize">
                       {s}
                     </SelectItem>
@@ -195,7 +243,7 @@ export function FretboardSettingsIsland() {
             </div>
           </div>
 
-          {/* Tuning (Full Width) */}
+          {/* Row 2: Tuning (Full Width) */}
           <div className="space-y-1.5">
             <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
               Tuning
@@ -217,7 +265,7 @@ export function FretboardSettingsIsland() {
             </Select>
           </div>
 
-          {/* Frets & Notation Row */}
+          {/* Row 3: Frets & Notation */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
@@ -250,7 +298,7 @@ export function FretboardSettingsIsland() {
                 type="single"
                 value={notationPref}
                 onValueChange={(v) => v && setNotationPref(v as any)}
-                className="justify-start gap-2"
+                className="justify-start w-full"
               >
                 {NOTATION_OPTIONS.map((opt) => (
                   <ToggleGroupItem
@@ -264,6 +312,40 @@ export function FretboardSettingsIsland() {
               </ToggleGroup>
             </div>
           </div>
+
+          {/* Row 4: Accidentals (Conditional) */}
+          {notationPref === "note" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+                Accidentals
+              </label>
+              <ToggleGroup
+                type="single"
+                value={accidentalMode}
+                onValueChange={(v) => v && setAccidentalMode(v as any)}
+                className="justify-start w-full"
+              >
+                <ToggleGroupItem
+                  value="auto"
+                  className="h-8 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10 text-[10px]"
+                >
+                  Auto
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="sharp"
+                  className="h-8 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10 text-base font-serif"
+                >
+                  ♯
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="flat"
+                  className="h-8 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10 text-base font-serif"
+                >
+                  ♭
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+          )}
         </div>
       </DynamicIslandExpanded>
     </DynamicIsland>

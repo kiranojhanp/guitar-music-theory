@@ -1,43 +1,53 @@
 "use client";
 
 import { useAtomValue } from "jotai";
-import { Scale } from "tonal";
+import { Scale, Chord } from "tonal";
 import { useMemo } from "react";
 import { GuitarFretboard } from "@/components/guitar-fretboard";
 import {
   rootNoteAtom,
   scaleAtom,
+  chordTypeAtom, // Import new atom
+  viewModeAtom, // Import new atom
   numFretsAtom,
   tuningAtom,
+  notationPrefAtom,
 } from "@/store/atoms";
 import { TUNING_OPTIONS } from "@/features/fretboard/constants/static-data";
 
-// Helper to resolve tuning string to notes array
-// This ensures we always have a fallback if the atom value is missing
 const getTuningNotes = (tuningValue: string): string[] => {
   const found = TUNING_OPTIONS.find((t) => t.value === tuningValue);
-  // Default to Standard Tuning if not found
   return found ? found.notes : ["E2", "A2", "D3", "G3", "B3", "E4"];
 };
 
 export const FretboardFooter = () => {
-  // 1. Consume Atoms
+  // 1. Consume all necessary atoms
   const rootNote = useAtomValue(rootNoteAtom);
   const scaleType = useAtomValue(scaleAtom);
+  const chordType = useAtomValue(chordTypeAtom); // Separate state for chords
+  const viewMode = useAtomValue(viewModeAtom); // "scale" or "chord"
+
   const numFrets = useAtomValue(numFretsAtom);
   const tuningValue = useAtomValue(tuningAtom);
+  const notationPref = useAtomValue(notationPrefAtom);
 
-  // 2. Derive Data using Tonal & Memoization
-  // We combine the Root + Scale Type (e.g. "C" + "major") to get the notes
+  // 2. Derive Data
   const derivedData = useMemo(() => {
-    const scale = Scale.get(`${rootNote} ${scaleType}`);
     const tuningNotes = getTuningNotes(tuningValue);
+    let notes: string[] = [];
 
-    return {
-      notes: scale.notes, // e.g., ["C", "D", "E", "F", "G", "A", "B"]
-      tuning: tuningNotes,
-    };
-  }, [rootNote, scaleType, tuningValue]);
+    if (viewMode === "chord") {
+      // Use Chord Dictionary
+      const chord = Chord.get(`${rootNote} ${chordType}`);
+      notes = chord.notes; // e.g., ["C", "E", "G", "B"]
+    } else {
+      // Use Scale Dictionary
+      const scale = Scale.get(`${rootNote} ${scaleType}`);
+      notes = scale.notes; // e.g., ["C", "D", "E", "F", "G", "A", "B"]
+    }
+
+    return { notes, tuning: tuningNotes };
+  }, [rootNote, scaleType, chordType, viewMode, tuningValue]);
 
   return (
     <div className="w-full">
@@ -46,9 +56,8 @@ export const FretboardFooter = () => {
         tuning={derivedData.tuning}
         highlightedNotes={derivedData.notes}
         numFrets={numFrets}
-        // Optional: If you have a capo/offset atom, pass it here
         tuningOffset={0}
-        notationMode="note"
+        notationMode={notationPref}
       />
     </div>
   );
