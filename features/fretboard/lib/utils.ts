@@ -21,6 +21,7 @@ import {
   STRING_HEIGHT_REM,
 } from "@/features/fretboard/constants";
 import { INTERVAL_COLORS } from "@/features/fretboard/constants";
+import { AccidentalMode } from "@/store/atoms";
 
 export interface FretNote {
   note: string;
@@ -125,7 +126,7 @@ export function generateFretboardData(
   scale: string,
   numFrets: number,
   tuning: string[],
-  notationPref: "sharp" | "flat"
+  notationPref: AccidentalMode
 ): FretboardData {
   const scaleNotes = generateScaleNotes(rootNote, scale, notationPref);
   const noteToInterval = generateNoteToIntervalMap(

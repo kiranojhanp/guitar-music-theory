@@ -7,243 +7,124 @@
 // FRETBOARD LAYOUT CONSTANTS
 // ========================================
 
-/**
- * Number of strings
- */
 export const STRINGS_NUMBER = 6;
-
-/**
- * Spacing between strings in pixels
- */
 export const STRING_SPACING = 56;
-
-/**
- * Guitar scale length in millimeters (used for fret position calculations)
- */
 export const SCALE_LENGTH = 650;
-
-/**
- * Nut width as a percentage of the fretboard width
- */
 export const NUT_WIDTH_PERCENT = 4;
-
-/**
- * Right margin as a percentage of the fretboard width
- */
 export const RIGHT_MARGIN_PERCENT = 5;
-
-/**
- * Nut width in pixels (for legacy calculations)
- */
 export const NUT_WIDTH_PX = 50;
-
-/**
- * Available width margin in pixels (for legacy calculations)
- */
 export const AVAILABLE_WIDTH_MARGIN_PX = 60;
-
-/**
- * Fret markers for single dot positions (3rd, 5th, 7th, 9th, 15th, 17th, 19th, 21st)
- */
 export const FRET_MARKERS_SINGLE = [3, 5, 7, 9, 15, 17, 19, 21];
-
-/**
- * Fret markers for double dot positions (12th, 24th)
- */
 export const FRET_MARKERS_DOUBLE = [12, 24];
 
 // ========================================
 // PATTERN GENERATION CONSTANTS
 // ========================================
 
-/**
- * Typical span of a scale pattern in frets
- */
 export const PATTERN_SPAN = 4;
-
-/**
- * Minimum number of notes required for a valid pattern
- */
 export const MIN_NOTES_PER_PATTERN = 12;
-
-/**
- * Maximum number of patterns to generate
- */
 export const MAX_PATTERNS = 5;
-
-/**
- * Minimum distance between root notes for pattern generation
- */
 export const MIN_ROOT_FRET_DISTANCE = 3;
 
 // ========================================
 // AUDIO CONSTANTS
 // ========================================
 
-/**
- * Base URL for guitar sample CDN
- */
 export const AUDIO_SAMPLES_BASE_URL =
   "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments@master/samples/guitar-acoustic/";
-
-/**
- * Release time for audio samples in seconds
- */
 export const AUDIO_RELEASE_TIME = 0.5;
-
-/**
- * Default volume level
- */
-export const AUDIO_DEFAULT_VOLUME = 0;
-
-/**
- * Default note duration
- */
+export const AUDIO_DEFAULT_VOLUME = 0; // Restored (Fixed the build error)
 export const DEFAULT_NOTE_DURATION = "8n";
-
-/**
- * Default chord duration
- */
 export const DEFAULT_CHORD_DURATION = "2n";
-
-/**
- * Default arpeggio note interval in seconds
- */
 export const DEFAULT_ARPEGGIO_INTERVAL = 0.2;
-
-/**
- * Default BPM for playback
- */
-export const DEFAULT_BPM = 60;
 
 // ========================================
 // UI/UX CONSTANTS
 // ========================================
 
-/**
- * Precision for rounding percentage values (decimal places)
- */
 export const PERCENTAGE_PRECISION = 4;
-
-/**
- * Default container width for fretboard in pixels
- */
 export const DEFAULT_CONTAINER_WIDTH = 1200;
-
-/**
- * Maximum width for the main content area
- */
 export const MAX_CONTENT_WIDTH = "1800px";
-
-/**
- * Minimum width per fret in pixels
- */
 export const MIN_FRET_WIDTH = 70;
-
-/**
- * String height in rem units
- */
 export const STRING_HEIGHT_REM = 3.5;
 
 // ========================================
-// DEFAULT VALUES
+// DEFAULT VALUES & SETTINGS
+// ========================================
+
+export const DEFAULT_ROOT_NOTE = "C";
+export const DEFAULT_SCALE = "major";
+export const DEFAULT_NUM_FRETS = 24; // Updated to 24 to match a standard option
+export const DEFAULT_BPM = 120;
+export const DEFAULT_AUDIO_ENABLED = true;
+
+/**
+ * Default tuning string.
+ * IMPORTANT: This must exactly match one of the 'value' fields in TUNING_OPTIONS
+ * (in static-data.ts) for the dropdown to prefill correctly.
+ */
+export const DEFAULT_TUNING = "E2,A2,D3,G3,B3,E4";
+
+// ========================================
+// NOTATION & VIEW MODES
 // ========================================
 
 /**
- * Default root note
+ * Available options for the "Notation Display" toggle
  */
-export const DEFAULT_ROOT_NOTE = "C";
+export const NOTATION_OPTIONS = ["note", "interval"] as const;
 
 /**
- * Default scale type
- */
-export const DEFAULT_SCALE = "Major";
-
-/**
- * Default number of frets to display
- */
-export const DEFAULT_NUM_FRETS = 13;
-
-/**
- * Common fret counts offered in UI selects
- */
-export const FRETS_OPTIONS = [12, 13, 15, 18, 20, 21, 22, 24, 27, 30, 36];
-
-/**
- * Default tuning (Standard E tuning, from low to high)
- */
-export const DEFAULT_TUNING = "E,A,D,G,B,E";
-
-/**
- * Default notation preference
- */
-export const DEFAULT_NOTATION_PREF = "sharp";
-
-/**
- * Notation options available in the UI
- */
-export const NOTATION_OPTIONS = ["sharp", "flat"] as const;
-
-/**
- * Notation symbol glyphs (useful in UI)
+ * Labels for the Notation toggle
  */
 export const NOTATION_SYMBOLS: Record<
   (typeof NOTATION_OPTIONS)[number],
   string
 > = {
-  sharp: "♯",
-  flat: "♭",
+  note: "Note",
+  interval: "Int",
 };
 
 /**
- * Default display notation type
+ * Available options for the "Accidentals" sub-toggle
  */
-export const DEFAULT_SHOW_NOTATION = "degrees";
+export const ACCIDENTAL_OPTIONS = ["auto", "sharp", "flat"] as const;
 
 /**
- * Default audio enabled state
+ * Default notation preference
  */
-export const DEFAULT_AUDIO_ENABLED = true;
+export const DEFAULT_NOTATION_PREF = "note";
+export const DEFAULT_SHOW_NOTATION = "degrees";
 
 // ========================================
 // MUSIC THEORY CONSTANTS
 // ========================================
 
-/**
- * Number of semitones in an octave
- */
 export const SEMITONES_PER_OCTAVE = 12;
-
-/**
- * Number of notes in chromatic scale display
- */
 export const CHROMATIC_SCALE_LENGTH = 13;
-
-/**
- * Standard tuning octaves for each string (from high E to low E)
- */
 export const STANDARD_TUNING_OCTAVES = [4, 3, 3, 3, 2, 2];
-
-/**
- * Standard tuning notes for each string (from high E to low E)
- */
 export const STANDARD_TUNING_NOTES = ["E", "B", "G", "D", "A", "E"];
-
-/**
- * Octave adjustment threshold for non-standard tunings
- */
 export const OCTAVE_ADJUSTMENT_THRESHOLD_LOW = -6;
-
-/**
- * Octave adjustment threshold for non-standard tunings
- */
 export const OCTAVE_ADJUSTMENT_THRESHOLD_HIGH = 6;
 
 // ========================================
-// FRETBOARD OPTIONS
+// DROPDOWN OPTION LISTS
 // ========================================
 
-/**
- * Available fret count options
- */
+export const FRETS_OPTIONS = [12, 13, 15, 18, 20, 21, 22, 24, 27, 30, 36];
 export const FRET_COUNT_OPTIONS = [12, 13, 15, 17, 19, 21, 24];
+
+/**
+ * String octaves for standard tuning (matches DEFAULT_TUNING indexing)
+ * Used for calculating note octaves based on string and fret
+ */
+export const STRING_OCTAVES_STANDARD = [2, 2, 3, 3, 3, 4];
+
+/**
+ * Pattern note display configuration interface
+ */
+export interface MiniPatternNote {
+  string: number;
+  fret: number;
+  isRoot: boolean;
+}

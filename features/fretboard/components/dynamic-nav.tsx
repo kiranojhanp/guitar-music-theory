@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useMemo } from "react";
 import { useAtom, useSetAtom } from "jotai";
 import { Scale, ChordType } from "tonal";
@@ -15,12 +13,13 @@ import {
   accidentalModeAtom,
   activePatternAtom,
   activePatternPositionAtom,
+  AccidentalMode,
+  NotationMode,
 } from "@/store/atoms";
 import { TUNING_OPTIONS } from "@/features/fretboard/constants/static-data";
 import {
   FRETS_OPTIONS,
   NOTATION_OPTIONS,
-  NOTATION_SYMBOLS,
 } from "@/features/fretboard/constants/constants";
 import {
   Select,
@@ -93,7 +92,6 @@ const IslandHeader = ({
       <div className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0 shadow-inner ring-1 ring-white/5">
         <span className="text-white text-xs font-bold">{rootNote}</span>
       </div>
-
       {/* Text Container */}
       <div className="flex flex-col items-start pr-1">
         <span className="text-xs text-white/90 font-medium whitespace-nowrap capitalize">
@@ -104,7 +102,6 @@ const IslandHeader = ({
         </span>
       </div>
     </div>
-
     {/* Right Side Actions */}
     <div className="flex items-center pl-2">
       {showExpand && (
@@ -180,7 +177,7 @@ export function FretboardSettingsIsland({
     <DynamicIsland
       disablePortal={disablePortal}
       wrapperClassName={wrapperClassName}
-      className="w-35 bg-black/80 backdrop-blur-xl border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)] ring-1 ring-white/5 data-[state=open]:w-130 data-[state=open]:h-130 transition-all duration-300"
+      className="min-w-35 bg-black/80 backdrop-blur-xl border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)] ring-1 ring-white/5 data-[state=open]:w-130 data-[state=open]:h-130 transition-all duration-300"
     >
       {/* ----------------------------------------------------------------- */}
       {/* COLLAPSED VIEW                                                    */}
@@ -258,7 +255,6 @@ export function FretboardSettingsIsland({
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-1.5">
               <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
                 {currentSubtitle} Type
@@ -273,7 +269,7 @@ export function FretboardSettingsIsland({
                 <SelectContent className="max-h-50">
                   {typeOptions.map((s) => (
                     <SelectItem key={s} value={s} className="capitalize">
-                      {s}
+                      {s[0].toUpperCase() + s.slice(1)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -281,30 +277,28 @@ export function FretboardSettingsIsland({
             </div>
           </div>
 
-          {/* Row 2: Tuning (Full Width) */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
-              Tuning
-            </label>
-            <Select
-              value={tuning}
-              onValueChange={(v) => handleSettingChange(setTuning, v)}
-            >
-              <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TUNING_OPTIONS.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Row 3: Frets & Notation */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Row 2: Tuning & Frets */}
+          <div className="grid grid-cols-[1fr_80px] gap-3">
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+                Tuning
+              </label>
+              <Select
+                value={tuning}
+                onValueChange={(v) => handleSettingChange(setTuning, v)}
+              >
+                <SelectTrigger className="w-full bg-white/5 border-white/10 text-white h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TUNING_OPTIONS.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-1.5">
               <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
                 Frets
@@ -327,65 +321,66 @@ export function FretboardSettingsIsland({
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
+          {/* Row 3: Notation & Spelling */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between px-1">
+              <label className="text-[10px] text-white/40 uppercase tracking-wider font-medium">
                 Notation
               </label>
+            </div>
+
+            <div className="flex items-center gap-2 p-1 bg-white/5 border border-white/10 rounded-md">
+              {/* Notation: Use TEXT Labels for clarity */}
               <ToggleGroup
                 type="single"
                 value={notationPref}
-                onValueChange={(v) => v && setNotationPref(v as any)}
-                className="justify-start w-full"
+                onValueChange={(v) => v && setNotationPref(v as NotationMode)}
+                className="justify-start"
               >
-                {NOTATION_OPTIONS.map((opt) => (
+                {NOTATION_OPTIONS.map((n) => (
                   <ToggleGroupItem
-                    key={opt}
-                    value={opt}
-                    className="h-9 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10"
+                    key={n}
+                    value={String(n)}
+                    className="h-7 px-3 text-[10px] font-medium bg-transparent data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 hover:bg-white/5 transition-all"
                   >
-                    {NOTATION_SYMBOLS[opt]}
+                    {n}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
+
+              {/* Accidentals: Use SYMBOLS (Only visible if 'Note' is selected) */}
+              {notationPref === "note" && (
+                <>
+                  <div className="w-px h-4 bg-white/10 mx-1" />
+                  <ToggleGroup
+                    type="single"
+                    value={accidentalMode}
+                    onValueChange={(v) =>
+                      v && setAccidentalMode(v as AccidentalMode)
+                    }
+                    className="justify-start flex-1"
+                  >
+                    <ToggleGroupItem
+                      value="sharp (♯)"
+                      className="h-7 flex-1 text-sm font-serif bg-transparent data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 hover:bg-white/5"
+                    >
+                      ♯
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="flat (♭)"
+                      className="h-7 flex-1 text-sm font-serif bg-transparent data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 hover:bg-white/5"
+                    >
+                      ♭
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Row 4: Accidentals (Conditional) */}
-          {notationPref === "note" && (
-            <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
-              <label className="text-[10px] text-white/40 px-1 uppercase tracking-wider font-medium">
-                Accidentals
-              </label>
-              <ToggleGroup
-                type="single"
-                value={accidentalMode}
-                onValueChange={(v) => v && setAccidentalMode(v as any)}
-                className="justify-start w-full"
-              >
-                <ToggleGroupItem
-                  value="auto"
-                  className="h-8 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10 text-[10px]"
-                >
-                  Auto
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="sharp"
-                  className="h-8 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10 text-base font-serif"
-                >
-                  ♯
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="flat"
-                  className="h-8 flex-1 bg-white/5 data-[state=on]:bg-white/20 data-[state=on]:text-white text-white/50 border border-white/10 text-base font-serif"
-                >
-                  ♭
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-          )}
-
-          {/* 5. Pattern Selector (Scrollable) */}
+          {/* Pattern Selector */}
           <div className="space-y-3 pt-2 border-t border-white/10 mt-2">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-medium text-white/50 uppercase tracking-wider">
@@ -395,7 +390,6 @@ export function FretboardSettingsIsland({
                 {isScaleMode ? "CAGED System" : "Arpeggio Shapes"}
               </span>
             </div>
-
             <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar snap-x px-1">
               {patterns.map((pattern) => (
                 <PatternCard key={pattern.position} pattern={pattern} />

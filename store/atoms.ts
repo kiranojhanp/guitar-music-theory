@@ -18,7 +18,7 @@ import {
 
 export type ViewMode = "scale" | "chord";
 export type NotationMode = "interval" | "note";
-export type AccidentalMode = "auto" | "sharp" | "flat";
+export type AccidentalMode = "sharp (♯)" | "flat (♭)";
 
 // ============================================================================
 // ATOMS
@@ -34,20 +34,20 @@ export const tuningAtom = atom<string>(DEFAULT_TUNING);
 export const bpmAtom = atom<number>(DEFAULT_BPM);
 
 // --- Mode Switching ---
-export const viewModeAtom = atom<ViewMode>("scale"); // Toggle between Scale and Chord view
+export const viewModeAtom = atom<ViewMode>("scale");
 
 // --- Scale State ---
 export const scaleAtom = atom<string>(DEFAULT_SCALE);
 
 // --- Chord State ---
-export const chordTypeAtom = atom<string>("major"); // Stores "maj7", "min7", etc.
+export const chordTypeAtom = atom<string>("major");
 
 // --- Visual Preferences ---
-// Controls whether we see "3m" (Interval) or "C#" (Note)
-export const notationPrefAtom = atom<NotationMode>("interval");
+// Controls whether the UI renders "3m" (Interval) or "C#" (Note)
+export const notationPrefAtom = atom<NotationMode>("note");
 
-// Controls spellings: "Auto" (Smart Tonal), "Sharp" (Force #), "Flat" (Force b)
-export const accidentalModeAtom = atom<AccidentalMode>("auto");
+// Controls spelling logic: "Auto" (Smart Tonal), "Sharp" (Force #), "Flat" (Force b)
+export const accidentalModeAtom = atom<AccidentalMode>("sharp (♯)");
 
 // ----------------------------------------------------------------------------
 
@@ -59,10 +59,6 @@ export const activePatternPositionAtom = atom<number | null>(null);
 export const activePatternAtom = atom<ScalePattern | null>(null);
 
 // --- Derived Data ---
-// Note: This relies on your existing `generateFretboardData` lib function.
-// If that function strictly requires "sharp"|"flat", you may need to map
-// `accidentalMode` to it. I have passed `accidentalMode` here assuming
-// you might update the lib function to handle 'auto', or fall back to 'sharp'.
 export const fretboardDataAtom = atom<FretboardData>((get) => {
   const root = get(rootNoteAtom);
   const scale = get(scaleAtom);
@@ -70,32 +66,31 @@ export const fretboardDataAtom = atom<FretboardData>((get) => {
   const viewMode = get(viewModeAtom);
   const numFrets = get(numFretsAtom);
   const tuning = get(tuningAtom);
-
-  // Visual params
-  const notationMode = get(notationPrefAtom);
   const accidentalMode = get(accidentalModeAtom);
 
-  // 1. Create a unique cache key that includes ALL dependencies
-  const key = `${root}|${scale}|${chord}|${viewMode}|${numFrets}|${tuning}|${notationMode}|${accidentalMode}`;
+  // 1. Determine the active pattern type based on View Mode
+  // If we are in 'chord' mode, we must pass the chordType, not the scale name.
+  const activeType = viewMode === "scale" ? scale : chord;
 
-  // 2. Check Cache
+  // 2. Create a unique cache key
+  // Note: We include notationMode in the key just in case your generator
+  // returns pre-formatted strings, though usually it's better to format at render time.
+  const key = `${root}|${activeType}|${viewMode}|${numFrets}|${tuning}|${accidentalMode}`;
+
+  // 3. Check Cache
   const cached = fretboardDataCache.get(key);
   if (cached) return cached as FretboardData;
 
-  // 3. Prepare args
+  // 4. Prepare args
   const tuningArray = tuning.split(",");
 
-  // 4. Generate Data
-  // NOTE: If generateFretboardData relies on `scale` specifically,
-  // you might want to switch the `scale` arg based on `viewMode`.
-  // For now, I'm passing the active scale state.
+  // 5. Generate Data
   const data = generateFretboardData(
     root,
-    scale, // You might want to pass `chord` here if viewMode === 'chord'
+    activeType,
     numFrets,
     tuningArray,
-    // We pass accidentalMode (auto/sharp/flat) instead of the old notation pref
-    accidentalMode as "sharp" | "flat"
+    accidentalMode
   );
 
   fretboardDataCache.set(key, data);

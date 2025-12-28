@@ -3,6 +3,8 @@
  * This file contains all static data used throughout the application
  */
 
+import { Scale } from "tonal";
+
 // ========================================
 // MUSICAL NOTES
 // ========================================
@@ -68,22 +70,7 @@ export const CHROMATIC_FLAT = [
 /**
  * All available scale types (for UI selection)
  */
-export const SCALES = [
-  "Major",
-  "Minor",
-  "Harmonic Minor",
-  "Melodic Minor",
-  "Dorian",
-  "Phrygian",
-  "Lydian",
-  "Mixolydian",
-  "Locrian",
-  "Major Pentatonic",
-  "Minor Pentatonic",
-  "Blues",
-  "Whole Tone",
-  "Diminished",
-];
+export const SCALES = Scale.names();
 
 /**
  * Scale patterns (interval patterns in semitones)
@@ -171,35 +158,46 @@ export const TUNING_PRESETS = [
  * Tuning options for settings
  * Includes 'notes' array with specific octaves for audio playback and calculation
  */
+
+// ========================================
+// TUNING OPTIONS
+// ========================================
+
+/**
+ * Tuning options for settings.
+ * IMPORTANT: The 'value' must match the CSV string format used in DEFAULT_TUNING
+ * to ensure the UI Select component finds a matching value.
+ */
 export const TUNING_OPTIONS = [
   {
     name: "Standard (E)",
-    value: "standard",
+    // Value must match the atom string format exactly
+    value: "E2,A2,D3,G3,B3,E4",
     notes: ["E2", "A2", "D3", "G3", "B3", "E4"],
   },
   {
     name: "Drop D",
-    value: "drop_d",
+    value: "D2,A2,D3,G3,B3,E4",
     notes: ["D2", "A2", "D3", "G3", "B3", "E4"],
   },
   {
     name: "Drop C",
-    value: "drop_c",
+    value: "C2,G2,C3,F3,A3,D4",
     notes: ["C2", "G2", "C3", "F3", "A3", "D4"],
   },
   {
     name: "Open G",
-    value: "open_g",
+    value: "D2,G2,D3,G3,B3,D4",
     notes: ["D2", "G2", "D3", "G3", "B3", "D4"],
   },
   {
     name: "Open D",
-    value: "open_d",
+    value: "D2,A2,D3,F#3,A3,D4",
     notes: ["D2", "A2", "D3", "F#3", "A3", "D4"],
   },
   {
     name: "DADGAD",
-    value: "dadgad",
+    value: "D2,A2,D3,G3,A3,D4",
     notes: ["D2", "A2", "D3", "G3", "A3", "D4"],
   },
 ];
@@ -483,29 +481,3 @@ export const PRACTICE_EXERCISES: PracticeExercise[] = [
     ],
   },
 ];
-
-// ========================================
-// STRING OCTAVE MAPPING
-// ========================================
-
-/**
- * String octaves for standard tuning (matches DEFAULT_TUNING_ARRAY indexing)
- * Index 0 = String 6 (Low E = E2) -> octave 2
- * Index 1 = String 5 (A = A2) -> octave 2
- * Index 2 = String 4 (D = D3) -> octave 3
- * Index 3 = String 3 (G = G3) -> octave 3
- * Index 4 = String 2 (B = B3) -> octave 3
- * Index 5 = String 1 (High E = E4) -> octave 4
- *
- * Used for calculating note octaves based on string and fret
- */
-export const STRING_OCTAVES_STANDARD = [2, 2, 3, 3, 3, 4];
-
-/**
- * Pattern note display configuration
- */
-export interface MiniPatternNote {
-  string: number;
-  fret: number;
-  isRoot: boolean;
-}

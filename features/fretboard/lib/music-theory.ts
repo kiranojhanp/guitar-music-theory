@@ -7,6 +7,7 @@ import {
   INTERVAL_COLORS,
   TUNING_PRESETS,
 } from "@/features/fretboard/constants";
+import { AccidentalMode } from "@/store/atoms";
 
 // Re-export for backward compatibility
 export const scalePatterns = SCALE_PATTERNS;
@@ -22,7 +23,7 @@ export const tuningPresets = TUNING_PRESETS;
 export function generateScaleNotes(
   rootNote: string,
   scale: string,
-  notationPref: "sharp" | "flat"
+  notationPref: AccidentalMode
 ): string[] {
   const chromatic = notationPref === "sharp" ? CHROMATIC_SHARP : CHROMATIC_FLAT;
   const rootIdx = chromatic.indexOf(rootNote);
@@ -46,7 +47,7 @@ export function generateScaleNotes(
 export function generateNoteToIntervalMap(
   scaleNotes: string[],
   rootNote: string,
-  notationPref: "sharp" | "flat"
+  notationPref: AccidentalMode
 ): Record<string, string> {
   const chromatic = notationPref === "sharp" ? CHROMATIC_SHARP : CHROMATIC_FLAT;
   const rootIdx = chromatic.indexOf(rootNote);
@@ -67,7 +68,7 @@ export function generateNoteToIntervalMap(
 export function getNoteAtFret(
   stringNote: string,
   fret: number,
-  notationPref: "sharp" | "flat"
+  notationPref: AccidentalMode
 ): string {
   const chromatic = notationPref === "sharp" ? CHROMATIC_SHARP : CHROMATIC_FLAT;
   const startIdx = chromatic.indexOf(stringNote);
@@ -79,7 +80,7 @@ export function getNoteAtFret(
  */
 export function generateChromaticScale(
   rootNote: string,
-  notationPref: "sharp" | "flat"
+  notationPref: AccidentalMode
 ): string[] {
   const chromatic = notationPref === "sharp" ? CHROMATIC_SHARP : CHROMATIC_FLAT;
   const rootIdx = chromatic.indexOf(rootNote);
