@@ -1,6 +1,5 @@
 import { atom } from "jotai";
 import {
-  generateFretboardData,
   type ScalePattern,
   type FretboardData,
 } from "@/features/fretboard/lib";
@@ -57,42 +56,3 @@ export const activePatternPositionAtom = atom<number | null>(null);
 
 // The actual pattern object currently selected
 export const activePatternAtom = atom<ScalePattern | null>(null);
-
-// --- Derived Data ---
-export const fretboardDataAtom = atom<FretboardData>((get) => {
-  const root = get(rootNoteAtom);
-  const scale = get(scaleAtom);
-  const chord = get(chordTypeAtom);
-  const viewMode = get(viewModeAtom);
-  const numFrets = get(numFretsAtom);
-  const tuning = get(tuningAtom);
-  const accidentalMode = get(accidentalModeAtom);
-
-  // 1. Determine the active pattern type based on View Mode
-  // If we are in 'chord' mode, we must pass the chordType, not the scale name.
-  const activeType = viewMode === "scale" ? scale : chord;
-
-  // 2. Create a unique cache key
-  // Note: We include notationMode in the key just in case your generator
-  // returns pre-formatted strings, though usually it's better to format at render time.
-  const key = `${root}|${activeType}|${viewMode}|${numFrets}|${tuning}|${accidentalMode}`;
-
-  // 3. Check Cache
-  const cached = fretboardDataCache.get(key);
-  if (cached) return cached as FretboardData;
-
-  // 4. Prepare args
-  const tuningArray = tuning.split(",");
-
-  // 5. Generate Data
-  const data = generateFretboardData(
-    root,
-    activeType,
-    numFrets,
-    tuningArray,
-    accidentalMode
-  );
-
-  fretboardDataCache.set(key, data);
-  return data;
-});
