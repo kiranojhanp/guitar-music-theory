@@ -5,6 +5,7 @@ import * as Tone from "tone";
 import { Note, Interval } from "tonal";
 import { cn } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import type { ScalePattern } from "@/features/fretboard/lib/utils";
 
 // ============================================================================
 // 1. CONSTANTS & CONFIG
@@ -99,8 +100,8 @@ interface GuitarFretboardProps {
   rootNote?: string;
   tuningOffset?: number;
   numFrets?: number;
-  /** Controls whether to show interval name (3m) or note name (C#) */
   notationMode?: NotationMode;
+  activePattern?: ScalePattern | null;
 }
 
 interface StringLayerRef {
@@ -215,7 +216,6 @@ StringLayer.displayName = "StringLayer";
 
 /**
  * FRET LAYER
- * Handles the logic for displaying notes.
  */
 const FretLayer = React.memo(
   ({
@@ -225,6 +225,7 @@ const FretLayer = React.memo(
     rootNote,
     highlightedNotes,
     notationMode,
+    activePattern,
     onInteract,
   }: {
     numFrets: number;
@@ -233,16 +234,14 @@ const FretLayer = React.memo(
     rootNote: string;
     highlightedNotes: string[];
     notationMode: NotationMode;
+    activePattern?: ScalePattern | null;
     onInteract: (stringIdx: number, note: string) => void;
   }) => {
-    // 1. CREATE ENHARMONIC MAP
-    // Instead of just checking if a chroma exists, we map Chroma -> Preferred Name.
-    // This ensures if the user asks for "Gb Major", we show "Gb" not "F#".
+    // 1. ENHARMONIC MAP
     const activeNoteMap = React.useMemo(() => {
       const map = new Map<number, string>();
       highlightedNotes.forEach((note) => {
         const chroma = Note.chroma(note);
-        // We only set it if not present, preserving the first spelling found in the array
         if (chroma !== undefined && !map.has(chroma)) {
           map.set(chroma, Note.pitchClass(note));
         }
@@ -295,20 +294,36 @@ const FretLayer = React.memo(
                 );
                 const currentChroma = Note.chroma(rawNote);
 
-                // 2. Check visibility & get Preferred Spelling from our Map
-                const isVisible = activeNoteMap.has(currentChroma);
+                // 2. Base Scale Visibility
+                const isInScale = activeNoteMap.has(currentChroma);
+
+                // 3. Pattern Focusing Logic
+                let isDimmed = false;
+
+                if (isInScale && activePattern) {
+                  // stringIdx starts at 0 (Visual Top / High E usually in your array reverse logic)
+                  // If your tuning is [Low E...High E] and reversed, stringIdx 0 is High E (String 1)
+                  // Standard Guitar String numbering: High E = 1, Low E = 6
+                  const guitarStringNum = stringIdx + 1;
+
+                  // Check if current note matches a specific dot in the pattern
+                  const matchesPattern = activePattern.notes.some(
+                    (pn) => pn.string === guitarStringNum && pn.fret === fretNum
+                  );
+
+                  if (!matchesPattern) {
+                    isDimmed = true;
+                  }
+                }
+
+                // 4. Labels and Colors
                 const preferredName =
                   activeNoteMap.get(currentChroma) || Note.pitchClass(rawNote);
-
-                // 3. Calculate Interval
                 const interval = Interval.distance(rootNote, rawNote);
                 const simpleInterval = Interval.simplify(interval);
 
-                // 4. Determine Label
                 const label =
                   notationMode === "interval" ? simpleInterval : preferredName;
-
-                // 5. Determine Color (Always based on interval function)
                 const color = INTERVAL_COLORS[simpleInterval] || "#fff";
 
                 return (
@@ -317,18 +332,25 @@ const FretLayer = React.memo(
                     className="flex-1 relative flex items-center justify-center cursor-pointer group z-20"
                     onClick={() => onInteract(stringIdx, rawNote)}
                   >
-                    {/* Tiny Ghost Label on Nut */}
-                    {isNut && !isVisible && (
+                    {/* Ghost Label on Nut */}
+                    {isNut && !isInScale && (
                       <span className="text-[10px] font-bold text-zinc-500/50 group-hover:text-zinc-400 transition-colors">
                         {Note.pitchClass(rawNote)}
                       </span>
                     )}
 
-                    {isVisible && (
+                    {isInScale && (
                       <button
                         type="button"
                         aria-label={`Play ${label}`}
-                        className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-zinc-900 shadow-lg border border-white/20 select-none relative z-30 transition-transform active:scale-90 hover:scale-110"
+                        className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-zinc-900 shadow-lg border border-white/20 select-none relative z-30 transition-all duration-300",
+                          "active:scale-90 hover:scale-110",
+                          // DIMMING LOGIC
+                          isDimmed
+                            ? "opacity-15 grayscale scale-75 blur-[0.5px]"
+                            : "opacity-100 scale-100"
+                        )}
                         style={{ backgroundColor: color }}
                       >
                         {label}
@@ -356,7 +378,8 @@ export function GuitarFretboard({
   rootNote = "C",
   tuningOffset = 0,
   numFrets = 15,
-  notationMode = "interval", // Default to interval
+  notationMode = "interval",
+  activePattern = null,
 }: GuitarFretboardProps) {
   const playNote = useGuitarAudio();
   const stringLayerRef = React.useRef<StringLayerRef>(null);
@@ -394,6 +417,7 @@ export function GuitarFretboard({
             rootNote={rootNote}
             highlightedNotes={highlightedNotes}
             notationMode={notationMode}
+            activePattern={activePattern}
             onInteract={handleInteract}
           />
         </div>

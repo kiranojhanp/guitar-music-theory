@@ -7,11 +7,12 @@ import { GuitarFretboard } from "@/components/guitar-fretboard";
 import {
   rootNoteAtom,
   scaleAtom,
-  chordTypeAtom, // Import new atom
-  viewModeAtom, // Import new atom
+  chordTypeAtom,
+  viewModeAtom,
   numFretsAtom,
   tuningAtom,
   notationPrefAtom,
+  activePatternAtom,
 } from "@/store/atoms";
 import { TUNING_OPTIONS } from "@/features/fretboard/constants/static-data";
 
@@ -24,26 +25,27 @@ export const FretboardFooter = () => {
   // 1. Consume all necessary atoms
   const rootNote = useAtomValue(rootNoteAtom);
   const scaleType = useAtomValue(scaleAtom);
-  const chordType = useAtomValue(chordTypeAtom); // Separate state for chords
-  const viewMode = useAtomValue(viewModeAtom); // "scale" or "chord"
+  const chordType = useAtomValue(chordTypeAtom);
+  const viewMode = useAtomValue(viewModeAtom);
 
   const numFrets = useAtomValue(numFretsAtom);
   const tuningValue = useAtomValue(tuningAtom);
   const notationPref = useAtomValue(notationPrefAtom);
 
-  // 2. Derive Data
+  // 2. Get active pattern
+  const activePattern = useAtomValue(activePatternAtom);
+
+  // 3. Derive Data
   const derivedData = useMemo(() => {
     const tuningNotes = getTuningNotes(tuningValue);
     let notes: string[] = [];
 
     if (viewMode === "chord") {
-      // Use Chord Dictionary
       const chord = Chord.get(`${rootNote} ${chordType}`);
-      notes = chord.notes; // e.g., ["C", "E", "G", "B"]
+      notes = chord.notes;
     } else {
-      // Use Scale Dictionary
       const scale = Scale.get(`${rootNote} ${scaleType}`);
-      notes = scale.notes; // e.g., ["C", "D", "E", "F", "G", "A", "B"]
+      notes = scale.notes;
     }
 
     return { notes, tuning: tuningNotes };
@@ -58,6 +60,7 @@ export const FretboardFooter = () => {
         numFrets={numFrets}
         tuningOffset={0}
         notationMode={notationPref}
+        activePattern={activePattern}
       />
     </div>
   );
