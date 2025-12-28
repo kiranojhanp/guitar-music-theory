@@ -180,7 +180,7 @@ export function FretboardSettingsIsland({
     <DynamicIsland
       disablePortal={disablePortal}
       wrapperClassName={wrapperClassName}
-      className="w-35 bg-black/80 backdrop-blur-xl border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)] ring-1 ring-white/5 data-[state=open]:w-150 data-[state=open]:h-130 transition-all duration-300"
+      className="w-35 bg-black/80 backdrop-blur-xl border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)] ring-1 ring-white/5 data-[state=open]:w-130 data-[state=open]:h-130 transition-all duration-300"
     >
       {/* ----------------------------------------------------------------- */}
       {/* COLLAPSED VIEW                                                    */}
