@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useSetAtom, useAtomValue } from "jotai";
 import { Scale, ChordType } from "tonal";
 import {
   rootNoteAtom,
@@ -36,6 +36,21 @@ import {
   DynamicIslandExpanded,
   useDynamicIsland,
 } from "@/components/ui/dynamic-island";
+import { PatternCard } from "./pattern-card";
+import { generatePatterns } from "@/features/fretboard/lib/patterns"; // Import Generator
+
+// -----------------------------------------------------------------------------
+// Helper: Tuning Lookup
+// -----------------------------------------------------------------------------
+const getTuningNotes = (val: string) =>
+  TUNING_OPTIONS.find((t) => t.value === val)?.notes || [
+    "E2",
+    "A2",
+    "D3",
+    "G3",
+    "B3",
+    "E4",
+  ];
 
 // -----------------------------------------------------------------------------
 // Helper: Close Button
@@ -143,8 +158,18 @@ export function FretboardSettingsIsland() {
   const currentTypeValue = isScaleMode ? scale : chordType;
   const setCurrentType = isScaleMode ? setScale : setChordType;
 
+  // ---------------------------------------------------------------------------
+  // Pattern Generation
+  // ---------------------------------------------------------------------------
+  const patterns = useMemo(() => {
+    const type = isScaleMode ? scale : chordType;
+    const tuningNotes = getTuningNotes(tuning);
+
+    return generatePatterns(rootNote, type, viewMode, tuningNotes);
+  }, [rootNote, scale, chordType, viewMode, tuning, isScaleMode]);
+
   return (
-    <DynamicIsland className="w-50 data-[state=open]:w-120 data-[state=open]:h-120 transition-all duration-300">
+    <DynamicIsland className="w-50 data-[state=open]:w-150 data-[state=open]:h-130 transition-all duration-300">
       {/* ----------------------------------------------------------------- */}
       {/* COLLAPSED VIEW                                                    */}
       {/* ----------------------------------------------------------------- */}
@@ -346,6 +371,24 @@ export function FretboardSettingsIsland() {
               </ToggleGroup>
             </div>
           )}
+
+          {/* 5. Pattern Selector (Scrollable) */}
+          <div className="space-y-3 pt-2 border-t border-white/10 mt-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-medium text-white/50 uppercase tracking-wider">
+                Practice Positions
+              </span>
+              <span className="text-[10px] text-white/30">
+                {isScaleMode ? "CAGED System" : "Arpeggio Shapes"}
+              </span>
+            </div>
+
+            <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar snap-x px-1">
+              {patterns.map((pattern) => (
+                <PatternCard key={pattern.position} pattern={pattern} />
+              ))}
+            </div>
+          </div>
         </div>
       </DynamicIslandExpanded>
     </DynamicIsland>

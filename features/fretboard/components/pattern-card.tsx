@@ -1,13 +1,20 @@
 import React, { useMemo } from "react";
 import type { FC } from "react";
 import { MiniFretboard } from "./mini-map";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useSetAtom, useAtomValue } from "jotai"; // Added useAtomValue
 import { selectAtom } from "jotai/utils";
-import { activePatternAtom, activePatternPositionAtom } from "@/store/atoms";
+import {
+  activePatternAtom,
+  activePatternPositionAtom,
+  viewModeAtom, // Import the view mode atom
+} from "@/store/atoms";
 import { cn } from "@/lib/utils";
 import type { ScalePattern } from "@/features/fretboard/lib/utils";
 
 export const PatternCard: FC<{ pattern: ScalePattern }> = ({ pattern }) => {
+  // 1. Get the current View Mode ("scale" | "chord")
+  const viewMode = useAtomValue(viewModeAtom);
+
   // Memoize selector atom so we don't create a new atom every render
   const isActiveAtom = useMemo(
     () =>
@@ -65,8 +72,7 @@ export const PatternCard: FC<{ pattern: ScalePattern }> = ({ pattern }) => {
           // CHECKED State
           "peer-checked:border-white/30 peer-checked:ring-1 peer-checked:ring-white/10",
 
-          // 1. z-20: Brings the focused card to the very top stack so neighbors don't cover the ring
-          // 2. ring-inset: Draws ring INSIDE the border so the scroll container can't clip it
+          // Focus States
           "peer-focus-visible:z-20",
           "peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-secondary"
         )}
@@ -74,7 +80,12 @@ export const PatternCard: FC<{ pattern: ScalePattern }> = ({ pattern }) => {
         {/* Inner Content */}
         <div className="relative flex h-full w-full items-center justify-center rounded-lg bg-black/40 overflow-hidden">
           <div className="transform scale-125">
-            <MiniFretboard pattern={pattern} isActive={isChecked} />
+            {/* Pass the viewMode as the variant */}
+            <MiniFretboard
+              pattern={pattern}
+              isActive={isChecked}
+              variant={viewMode}
+            />
           </div>
         </div>
       </div>

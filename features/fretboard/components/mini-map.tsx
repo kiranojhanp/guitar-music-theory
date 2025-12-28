@@ -6,13 +6,14 @@ import { cn } from "@/lib/utils";
 interface MiniFretboardProps {
   pattern: ScalePattern;
   isActive: boolean;
+  variant?: "scale" | "chord"; // New Prop
 }
 
 export const MiniFretboard: FC<MiniFretboardProps> = ({
   pattern,
   isActive,
+  variant = "scale",
 }) => {
-  // CSS-based minimap - simplified pattern shape
   const FRET_SPAN = pattern.maxFret - pattern.minFret + 1;
 
   // Normalize notes to start from fret 0
@@ -32,24 +33,37 @@ export const MiniFretboard: FC<MiniFretboardProps> = ({
               (n) => n.string === stringNum && n.fret === fretIdx
             );
 
+            // Logic: Is this an empty slot?
+            const isEmpty = !note;
+
+            // If it's a CHORD and it's EMPTY, we hide it completely (invisible)
+            // If it's a SCALE, we show the faint grid (bg-white/5)
+            const showBackground = variant === "scale" || !isEmpty;
+
             return (
               <div
                 key={stringIdx}
-                className="w-1.5 h-1.5 rounded-sm bg-white/5"
+                className={cn(
+                  "w-1.5 h-1.5 rounded-sm transition-opacity",
+                  // Hide empty slots in chord mode, but keep layout spacing
+                  !showBackground && "opacity-0",
+                  // Show faint background only for empty slots in Scale mode
+                  isEmpty && variant === "scale" && "bg-white/5"
+                )}
               >
                 {!!note && (
                   <div
                     className={cn(
-                      // Base styles
                       "w-full h-full rounded-full transition-colors",
 
-                      // Default state (Inactive)
+                      // Inactive state color
                       "bg-white/20",
 
-                      // Active State: Regular notes
+                      // Active State
                       isActive && "bg-white/40",
 
-                      // Active State: Root notes (Overrides previous classes)
+                      // Root Note Highlight
+                      // (We keep this as it's useful, but you can remove the last condition to flatten it)
                       isActive && note.isRoot && "bg-baby-pink"
                     )}
                   />
