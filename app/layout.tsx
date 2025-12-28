@@ -31,7 +31,7 @@ export default function RootLayout({
     <html lang="en" className="min-h-screen">
       {!!isDev && <ReactScan />}
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-y-hidden max-h-screen flex flex-col`}
       >
         <JotaiProvider>{children}</JotaiProvider>
       </body>

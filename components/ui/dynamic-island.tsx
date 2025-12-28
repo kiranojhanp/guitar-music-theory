@@ -36,12 +36,17 @@ interface DynamicIslandProps extends React.HTMLAttributes<HTMLDivElement> {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /**
-   * The container class.
-   * Use this to set the "Open" dimensions via data-[state=open] modifiers.
-   * Example: `w-[200px] data-[state=open]:w-[500px]`
-   */
   className?: string;
+  /**
+   * Class for the positioning wrapper.
+   * Default: "fixed top-6 left-0 right-0 z-50 flex justify-center pointer-events-none"
+   */
+  wrapperClassName?: string;
+  /**
+   * If true, renders inline instead of portaling to document.body.
+   * Useful for absolute positioning relative to a specific parent (like a video player).
+   */
+  disablePortal?: boolean;
 }
 
 export const DynamicIsland = React.forwardRef<
@@ -49,7 +54,16 @@ export const DynamicIsland = React.forwardRef<
   DynamicIslandProps
 >(
   (
-    { children, defaultOpen = false, open, onOpenChange, className, ...props },
+    {
+      children,
+      defaultOpen = false,
+      open,
+      onOpenChange,
+      className,
+      wrapperClassName,
+      disablePortal = false,
+      ...props
+    },
     ref
   ) => {
     const [isOpen, setIsOpen] = useControllableState({
@@ -65,44 +79,50 @@ export const DynamicIsland = React.forwardRef<
 
     if (!mounted) return null;
 
-    return (
+    const IslandContent = (
       <DynamicIslandContext.Provider
         value={{ isOpen: !!isOpen, setIsOpen: setIsOpen! }}
       >
-        {createPortal(
-          <div className="fixed top-6 left-0 right-0 z-50 flex justify-center pointer-events-none">
-            <DismissableLayer
-              asChild
-              className="pointer-events-auto"
-              onPointerDownOutside={() => setIsOpen!(false)}
-              onEscapeKeyDown={() => setIsOpen!(false)}
-              onFocusOutside={(e) => e.preventDefault()}
+        <div
+          className={cn(
+            // Base positioning (defaulting to top fixed)
+            "fixed left-0 right-0 z-50 flex justify-center pointer-events-none",
+            // If no wrapper class provided, default to top-6
+            !wrapperClassName && "top-6",
+            wrapperClassName
+          )}
+        >
+          <DismissableLayer
+            asChild
+            className="pointer-events-auto"
+            onPointerDownOutside={() => setIsOpen!(false)}
+            onEscapeKeyDown={() => setIsOpen!(false)}
+            onFocusOutside={(e) => e.preventDefault()}
+          >
+            <div
+              ref={ref}
+              data-state={isOpen ? "open" : "closed"}
+              className={cn(
+                "relative bg-black text-white overflow-hidden",
+                "will-change-[width,height,border-radius]",
+                "transition-all duration-300 ease-spring",
+                "shadow-[0px_4px_24px_rgba(0,0,0,0.2)] border border-white/10",
+                "h-11 rounded-[24px] w-37.5", // Default Collapsed Size
+                "data-[state=open]:rounded-[32px]",
+                className
+              )}
+              {...props}
             >
-              <div
-                ref={ref}
-                data-state={isOpen ? "open" : "closed"}
-                className={cn(
-                  "relative bg-black text-white overflow-hidden",
-                  "will-change-[width,height,border-radius]",
-                  // Physics: Use the custom 'spring' config or fallback to a snappy bezier
-                  "transition-all duration-300 ease-spring",
-                  // Base Styles
-                  "shadow-[0px_4px_24px_rgba(0,0,0,0.2)] border border-white/10",
-                  "h-11 rounded-[24px] w-37.5", // Default Collapsed Size
-                  // Open State Overrides
-                  "data-[state=open]:rounded-[32px]",
-                  className
-                )}
-                {...props}
-              >
-                {children}
-              </div>
-            </DismissableLayer>
-          </div>,
-          document.body
-        )}
+              {children}
+            </div>
+          </DismissableLayer>
+        </div>
       </DynamicIslandContext.Provider>
     );
+
+    if (disablePortal) return IslandContent;
+
+    return createPortal(IslandContent, document.body);
   }
 );
 DynamicIsland.displayName = "DynamicIsland";
@@ -112,7 +132,7 @@ DynamicIsland.displayName = "DynamicIsland";
 // -----------------------------------------------------------------------------
 
 export const DynamicIslandCollapsed = React.forwardRef<
-  HTMLButtonElement, // 1. Changed ref type to Button
+  HTMLButtonElement,
   React.ButtonHTMLAttributes<HTMLButtonElement>
 >(({ children, className, ...props }, ref) => {
   const { setIsOpen, isOpen } = useDynamicIsland();
@@ -122,18 +142,13 @@ export const DynamicIslandCollapsed = React.forwardRef<
       ref={ref}
       type="button"
       onClick={() => setIsOpen(true)}
-      // Disable keyboard interaction when the island is already open (expanded)
       disabled={isOpen}
       className={cn(
         "absolute top-0 left-0 right-0 h-11 z-10 flex items-center justify-center cursor-pointer",
         "transition-opacity duration-300 ease-in-out",
         "opacity-100 delay-100",
-
-        // ACCESSIBILITY & FOCUS STYLES
-        // Remove default browser outline and add a custom ring that hugs the rounded corners
         "outline-none focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:ring-offset-2 focus-visible:ring-offset-black",
-        "rounded-[24px]", // Important: matches the parent island's curvature
-
+        "rounded-[24px]",
         className
       )}
       style={{
@@ -143,14 +158,12 @@ export const DynamicIslandCollapsed = React.forwardRef<
       }}
       {...props}
     >
-      {/* 5. Wrapper to prevent text selection while clicking */}
       <div className="select-none pointer-events-none w-full h-full flex items-center justify-center">
         {children}
       </div>
     </button>
   );
 });
-
 DynamicIslandCollapsed.displayName = "DynamicIslandCollapsed";
 
 // -----------------------------------------------------------------------------
@@ -175,14 +188,9 @@ export const DynamicIslandExpanded = React.forwardRef<
       className={cn(
         "absolute inset-0 w-full h-full flex flex-col",
         "transition-all ease-in-out",
-        // LOGIC:
         isOpen
-          ? // OPEN: Fade in (300ms) after box grows (delay-100).
-            // 'visible' applies immediately.
-            "opacity-100 visible pointer-events-auto duration-300 delay-100"
-          : // CLOSED: Fade out fast (75ms) immediately.
-            // 'invisible' waits for transition to end before applying (removing from tab order).
-            "opacity-0 invisible pointer-events-none duration-75 delay-0",
+          ? "opacity-100 visible pointer-events-auto duration-300 delay-100"
+          : "opacity-0 invisible pointer-events-none duration-75 delay-0",
         className
       )}
       role="dialog"
@@ -193,8 +201,6 @@ export const DynamicIslandExpanded = React.forwardRef<
       <VisuallyHidden.Root id="dynamic-island-title">
         {title}
       </VisuallyHidden.Root>
-
-      {/* TRAP FOCUS: Keeps keyboard nav inside the island when open */}
       <FocusScope trapped={isOpen} loop>
         {children}
       </FocusScope>

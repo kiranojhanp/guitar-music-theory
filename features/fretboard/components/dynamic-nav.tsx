@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useAtom, useSetAtom, useAtomValue } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { Scale, ChordType } from "tonal";
+import { ChevronUp, X } from "lucide-react";
 import {
   rootNoteAtom,
   scaleAtom,
@@ -37,7 +38,7 @@ import {
   useDynamicIsland,
 } from "@/components/ui/dynamic-island";
 import { PatternCard } from "./pattern-card";
-import { generatePatterns } from "@/features/fretboard/lib/patterns"; // Import Generator
+import { generatePatterns } from "@/features/fretboard/lib/patterns";
 
 // -----------------------------------------------------------------------------
 // Helper: Tuning Lookup
@@ -65,7 +66,7 @@ function CloseButton() {
       }}
       className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-white/60 hover:bg-white/20 hover:scale-110 transition-all cursor-pointer"
     >
-      <span className="text-[10px]">✕</span>
+      <X className="w-2.5 h-2.5" />
     </button>
   );
 }
@@ -78,17 +79,19 @@ const IslandHeader = ({
   title,
   subtitle,
   showClose = false,
+  showExpand = false,
 }: {
   rootNote: string;
   title: string;
   subtitle: string;
   showClose?: boolean;
+  showExpand?: boolean;
 }) => (
-  <div className="flex items-center justify-between w-full select-none">
+  <div className="flex items-center justify-between w-full select-none px-1">
     <div className="flex items-center gap-3">
       {/* Badge */}
-      <div className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0">
-        <span className="text-white text-xs font-semibold">{rootNote}</span>
+      <div className="flex items-center justify-center bg-white/10 rounded-full w-8 h-8 shrink-0 shadow-inner ring-1 ring-white/5">
+        <span className="text-white text-xs font-bold">{rootNote}</span>
       </div>
 
       {/* Text Container */}
@@ -96,18 +99,34 @@ const IslandHeader = ({
         <span className="text-xs text-white/90 font-medium whitespace-nowrap capitalize">
           {title}
         </span>
-        <span className="text-[9px] text-white/50 uppercase">{subtitle}</span>
+        <span className="text-[9px] text-white/50 uppercase tracking-wider">
+          {subtitle}
+        </span>
       </div>
     </div>
 
-    {showClose && <CloseButton />}
+    {/* Right Side Actions */}
+    <div className="flex items-center pl-2">
+      {showExpand && (
+        <ChevronUp className="w-5 h-5 text-white/40 animate-pulse mr-2" />
+      )}
+      {showClose && <CloseButton />}
+    </div>
   </div>
 );
 
 // -----------------------------------------------------------------------------
 // Main Component
 // -----------------------------------------------------------------------------
-export function FretboardSettingsIsland() {
+interface FretboardSettingsIslandProps {
+  disablePortal?: boolean;
+  wrapperClassName?: string;
+}
+
+export function FretboardSettingsIsland({
+  disablePortal,
+  wrapperClassName,
+}: FretboardSettingsIslandProps) {
   const [rootNote, setRootNote] = useAtom(rootNoteAtom);
 
   // Scale & Chord State
@@ -135,50 +154,44 @@ export function FretboardSettingsIsland() {
   };
 
   // ---------------------------------------------------------------------------
-  // Data Sources
+  // Data Sources & Patterns
   // ---------------------------------------------------------------------------
-
   const tonalRoots = useMemo(
     () => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
     []
   );
-
   const scaleOptions = useMemo(() => Scale.names().sort(), []);
   const chordOptions = useMemo(() => ChordType.names().sort(), []);
-
-  // ---------------------------------------------------------------------------
-  // Dynamic Labels & Values
-  // ---------------------------------------------------------------------------
 
   const isScaleMode = viewMode === "scale";
   const currentTitle = isScaleMode ? scale : chordType;
   const currentSubtitle = isScaleMode ? "Scale" : "Chord";
-
   const typeOptions = isScaleMode ? scaleOptions : chordOptions;
   const currentTypeValue = isScaleMode ? scale : chordType;
   const setCurrentType = isScaleMode ? setScale : setChordType;
 
-  // ---------------------------------------------------------------------------
-  // Pattern Generation
-  // ---------------------------------------------------------------------------
   const patterns = useMemo(() => {
     const type = isScaleMode ? scale : chordType;
     const tuningNotes = getTuningNotes(tuning);
-
     return generatePatterns(rootNote, type, viewMode, tuningNotes);
   }, [rootNote, scale, chordType, viewMode, tuning, isScaleMode]);
 
   return (
-    <DynamicIsland className="w-50 data-[state=open]:w-150 data-[state=open]:h-130 transition-all duration-300">
+    <DynamicIsland
+      disablePortal={disablePortal}
+      wrapperClassName={wrapperClassName}
+      className="w-35 bg-black/80 backdrop-blur-xl border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)] ring-1 ring-white/5 data-[state=open]:w-150 data-[state=open]:h-130 transition-all duration-300"
+    >
       {/* ----------------------------------------------------------------- */}
       {/* COLLAPSED VIEW                                                    */}
       {/* ----------------------------------------------------------------- */}
       <DynamicIslandCollapsed>
-        <div className="py-4">
+        <div className="w-full h-full flex items-center justify-center px-1">
           <IslandHeader
             rootNote={rootNote}
             title={currentTitle}
             subtitle={currentSubtitle}
+            showExpand
           />
         </div>
       </DynamicIslandCollapsed>
