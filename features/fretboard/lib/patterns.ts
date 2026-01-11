@@ -1,16 +1,57 @@
 import { Note, Interval } from "tonal";
 // 1. Import the types directly from your utils to avoid mismatches
 import type { ScalePattern, PatternNote } from "@/features/fretboard/lib/utils";
-import { CAGED_ANCHOR_POINTS } from "@/features/fretboard/constants/constants";
+import { PATTERN_SPAN } from "@/features/fretboard/constants/constants";
 
 /**
- * Generates 5 practice positions (CAGED-like boxes) for any Scale or Chord.
+ * Dynamically generates pattern positions based on number of frets available.
+ * Distributes patterns evenly across the fretboard to avoid empty areas.
+ */
+const generateAnchorPoints = (numFrets: number, patternSpan: number): number[] => {
+  // Always start with fret 0
+  const anchorPoints: number[] = [0];
+  
+  // Calculate how many patterns can fit
+  // Each pattern takes (patternSpan + 1) frets, leave some space at the end
+  const availableSpace = numFrets - patternSpan;
+  
+  if (availableSpace <= patternSpan + 1) {
+    // Very short fretboard (12 frets or less), just use position 0
+    return anchorPoints;
+  }
+  
+  // Calculate optimal spacing between patterns
+  // We want to distribute patterns evenly across the fretboard
+  const idealPatternCount = Math.floor(availableSpace / (patternSpan + 1)) + 1;
+  const maxPatterns = Math.min(idealPatternCount, 5); // Cap at 5 for consistency
+  
+  if (maxPatterns <= 1) {
+    return anchorPoints;
+  }
+  
+  // Distribute remaining patterns evenly
+  const spacing = Math.floor(availableSpace / (maxPatterns - 1));
+  
+  for (let i = 1; i < maxPatterns; i++) {
+    const nextAnchor = i * spacing;
+    if (nextAnchor + patternSpan <= numFrets) {
+      anchorPoints.push(nextAnchor);
+    }
+  }
+  
+  return anchorPoints;
+};
+
+/**
+ * Generates practice positions (CAGED-like boxes) for any Scale or Chord.
+ * Dynamically adjusts pattern count based on available frets.
  */
 export const generatePatterns = (
   root: string,
   type: string,
   mode: "scale" | "chord",
-  tuning: string[] // e.g. ["E2", "A2", "D3"...]
+  tuning: string[], // e.g. ["E2", "A2", "D3"...]
+  numFrets: number = 24 // Total number of frets on the fretboard
 ): ScalePattern[] => {
   // 1. Get Target Notes & Intervals from Tonal
   let targetChromas: number[] = [];
@@ -43,12 +84,12 @@ export const generatePatterns = (
     });
   }
 
-  // 2. Define "Anchor Points" for the 5 Positions (CAGED system approx)
-  const anchorFrets = CAGED_ANCHOR_POINTS;
+  // 2. Generate dynamic anchor points based on fretboard size
+  const anchorFrets = generateAnchorPoints(numFrets, PATTERN_SPAN);
 
   return anchorFrets.map((startFret, i) => {
     const positionNum = i + 1;
-    const endFret = startFret + 4; // 4-5 fret span
+    const endFret = startFret + PATTERN_SPAN;
 
     const patternNotes: PatternNote[] = [];
 
@@ -73,7 +114,7 @@ export const generatePatterns = (
             string: stringNumber,
             fret: fret,
             isRoot: chroma === rootChroma,
-            degree: degree, // Now passing a number!
+            degree: degree,
           });
         }
       }
@@ -83,7 +124,7 @@ export const generatePatterns = (
       position: positionNum,
       description:
         mode === "scale"
-          ? `CAGED Box ${positionNum}`
+          ? `Box ${positionNum}`
           : `Inversion ${positionNum}`,
       name: `Position ${positionNum}`,
       minFret: startFret,

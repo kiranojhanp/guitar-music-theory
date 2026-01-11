@@ -167,8 +167,8 @@ export function FretboardSettingsIsland({
   const patterns = useMemo(() => {
     const type = isScaleMode ? scale : chordType;
     const tuningNotes = getTuningNotes(tuning);
-    return generatePatterns(rootNote, type, viewMode, tuningNotes);
-  }, [rootNote, scale, chordType, viewMode, tuning, isScaleMode]);
+    return generatePatterns(rootNote, type, viewMode, tuningNotes, numFrets);
+  }, [rootNote, scale, chordType, viewMode, tuning, numFrets, isScaleMode]);
 
   return (
     <DynamicIsland
