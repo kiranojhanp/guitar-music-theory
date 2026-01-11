@@ -329,8 +329,29 @@ export function GuitarFretboard({
 }: GuitarFretboardProps) {
   const playNote = useGuitarAudio();
   const stringLayerRef = React.useRef<StringLayerRef>(null);
+  const scrollViewportRef = React.useRef<HTMLDivElement>(null);
 
   const strings = React.useMemo(() => [...tuning].reverse(), [tuning]);
+
+  // Scroll to pattern when activePattern changes
+  React.useEffect(() => {
+    if (activePattern && scrollViewportRef.current) {
+      // Calculate target fret (center the pattern, or slightly before it)
+      const targetFret = Math.max(0, activePattern.minFret - 1);
+      
+      // Calculate the scroll position by summing fret widths
+      let scrollPosition = 0;
+      for (let i = 0; i < targetFret; i++) {
+        scrollPosition += getFretWidth(i);
+      }
+      
+      // Smooth scroll to the calculated position
+      scrollViewportRef.current.scrollTo({
+        left: scrollPosition,
+        behavior: 'smooth'
+      });
+    }
+  }, [activePattern]);
 
   const handleInteract = React.useCallback(
     (index: number, note: string) => {
@@ -352,7 +373,7 @@ export function GuitarFretboard({
         .animate-string { animation: vibrate ${CONSTANTS.ANIMATION_DURATION_MS}ms ease-in-out; }
       `}</style>
 
-      <ScrollArea className="w-full whitespace-nowrap">
+      <ScrollArea ref={scrollViewportRef} className="w-full whitespace-nowrap">
         <div className="relative flex h-60">
           <StringLayer ref={stringLayerRef} strings={strings} />
 
