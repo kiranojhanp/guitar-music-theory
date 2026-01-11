@@ -6,82 +6,28 @@ import { Note, Interval } from "tonal";
 import { cn } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { ScalePattern } from "@/features/fretboard/lib/utils";
+import { INTERVAL_COLORS } from "@/features/fretboard/constants/static-data";
+import fretboardData from "@/data/fretboard-data.json";
 
 // ============================================================================
 // 1. CONSTANTS & CONFIG
 // ============================================================================
 
-const INTERVAL_COLORS: Record<string, string> = {
-  "1P": "#FF8A8A",
-  "2m": "#FFD4A3",
-  "2M": "#FFF9C4",
-  "3m": "#A8E6CF",
-  "3M": "#FFB3BA",
-  "4P": "#B5EAD7",
-  "4A": "#A8D8EA",
-  "5d": "#A8D8EA",
-  "5P": "#A0E7E5",
-  "5A": "#E0BBE4",
-  "6m": "#E0BBE4",
-  "6M": "#C7CEEA",
-  "7m": "#D8BFD8",
-  "7M": "#E2F0CB",
-};
-
 const CONSTANTS = {
-  NUT_WIDTH_PX: 60,
-  FRET_BASE_WIDTH_PX: 120,
-  FRET_DECAY_FACTOR: 0.97,
+  NUT_WIDTH_PX: fretboardData.ui.nutWidth,
+  FRET_BASE_WIDTH_PX: fretboardData.ui.fretBaseWidth,
+  FRET_DECAY_FACTOR: fretboardData.ui.fretDecayFactor,
   STRING_BASE_THICKNESS: 1,
   STRING_GAUGE_INCREMENT: 0.4,
-  ANIMATION_DURATION_MS: 150,
-  NOTE_SUSTAIN_SECONDS: 2.5,
+  ANIMATION_DURATION_MS: fretboardData.ui.animationDuration,
+  NOTE_SUSTAIN_SECONDS: fretboardData.ui.noteSustain,
   AUDIO_RELEASE: 1,
   AUDIO_VOLUME: -8,
 } as const;
 
-const AUDIO_BASE_URL =
-  "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments@master/samples/guitar-acoustic/";
+const AUDIO_BASE_URL = fretboardData.audio.samplesBaseUrl;
 
-const SAMPLE_MAP = {
-  A2: "A2.mp3",
-  A3: "A3.mp3",
-  A4: "A4.mp3",
-  "A#2": "As2.mp3",
-  "A#3": "As3.mp3",
-  "A#4": "As4.mp3",
-  B2: "B2.mp3",
-  B3: "B3.mp3",
-  B4: "B4.mp3",
-  C3: "C3.mp3",
-  C4: "C4.mp3",
-  C5: "C5.mp3",
-  "C#3": "Cs3.mp3",
-  "C#4": "Cs4.mp3",
-  "C#5": "Cs5.mp3",
-  D2: "D2.mp3",
-  D3: "D3.mp3",
-  D4: "D4.mp3",
-  D5: "D5.mp3",
-  "D#2": "Ds2.mp3",
-  "D#3": "Ds3.mp3",
-  "D#4": "Ds4.mp3",
-  E2: "E2.mp3",
-  E3: "E3.mp3",
-  E4: "E4.mp3",
-  F2: "F2.mp3",
-  F3: "F3.mp3",
-  F4: "F4.mp3",
-  "F#2": "Fs2.mp3",
-  "F#3": "Fs3.mp3",
-  "F#4": "Fs4.mp3",
-  G2: "G2.mp3",
-  G3: "G3.mp3",
-  G4: "G4.mp3",
-  "G#2": "Gs2.mp3",
-  "G#3": "Gs3.mp3",
-  "G#4": "Gs4.mp3",
-};
+const SAMPLE_MAP = fretboardData.audio.samples as Record<string, string>;
 
 // ============================================================================
 // 2. UTILS & TYPES

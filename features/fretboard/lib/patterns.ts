@@ -1,6 +1,7 @@
 import { Note, Interval } from "tonal";
 // 1. Import the types directly from your utils to avoid mismatches
 import type { ScalePattern, PatternNote } from "@/features/fretboard/lib/utils";
+import { CAGED_ANCHOR_POINTS } from "@/features/fretboard/constants/constants";
 
 /**
  * Generates 5 practice positions (CAGED-like boxes) for any Scale or Chord.
@@ -43,7 +44,7 @@ export const generatePatterns = (
   }
 
   // 2. Define "Anchor Points" for the 5 Positions (CAGED system approx)
-  const anchorFrets = [0, 2, 5, 7, 9];
+  const anchorFrets = CAGED_ANCHOR_POINTS;
 
   return anchorFrets.map((startFret, i) => {
     const positionNum = i + 1;

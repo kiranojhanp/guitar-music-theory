@@ -1,4 +1,4 @@
-import tutorialData from "@/app/data/tutorials.json";
+import fretboardData from "@/data/fretboard-data.json";
 
 // Type definition for the JSON structure
 type TutorialData = {
@@ -6,8 +6,8 @@ type TutorialData = {
   chords: Record<string, string>;
 };
 
-// Cast the import to our type
-const db = tutorialData as TutorialData;
+// Use the tutorials from the centralized fretboard data
+const db = fretboardData.tutorials as TutorialData;
 
 interface LookupParams {
   type: "scale" | "chord";

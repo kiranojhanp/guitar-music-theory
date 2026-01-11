@@ -16,7 +16,7 @@ import {
   AccidentalMode,
   NotationMode,
 } from "@/store/atoms";
-import { TUNING_OPTIONS } from "@/features/fretboard/constants/static-data";
+import { TUNING_OPTIONS, NOTES } from "@/features/fretboard/constants/static-data";
 import {
   FRETS_OPTIONS,
   NOTATION_OPTIONS,
@@ -153,10 +153,7 @@ export function FretboardSettingsIsland({
   // ---------------------------------------------------------------------------
   // Data Sources & Patterns
   // ---------------------------------------------------------------------------
-  const tonalRoots = useMemo(
-    () => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
-    []
-  );
+  const tonalRoots = useMemo(() => NOTES, []);
   const scaleOptions = useMemo(() => Scale.names().sort(), []);
   const chordOptions = useMemo(() => ChordType.names().sort(), []);
 
