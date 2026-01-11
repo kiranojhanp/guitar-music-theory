@@ -252,7 +252,7 @@ const FretLayer = React.memo(
     return (
       <>
         {Array.from({ length: numFrets + 1 }).map((_, fretNum) => {
-          const width = getFretWidth(fretNum);
+          const width = getFretWidth(fretNum).toFixed();
           const isNut = fretNum === 0;
           const isOctave = fretNum === 12 || fretNum === 24;
           const isSingleInlay =
@@ -261,7 +261,7 @@ const FretLayer = React.memo(
           return (
             <div
               key={fretNum}
-              style={{ width }}
+              style={{ width: `${width}px` }}
               className={cn(
                 "relative flex flex-col shrink-0 z-10 h-full border-r border-white/5",
                 isNut &&

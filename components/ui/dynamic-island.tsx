@@ -71,13 +71,6 @@ export const DynamicIsland = React.forwardRef<
       defaultProp: defaultOpen,
       onChange: onOpenChange,
     });
-    const [mounted, setMounted] = React.useState(false);
-
-    React.useEffect(() => {
-      setMounted(true);
-    }, []);
-
-    if (!mounted) return null;
 
     const IslandContent = (
       <DynamicIslandContext.Provider
@@ -121,6 +114,15 @@ export const DynamicIsland = React.forwardRef<
     );
 
     if (disablePortal) return IslandContent;
+
+    // Safe portal rendering - only on client side
+    const [mounted, setMounted] = React.useState(false);
+
+    React.useEffect(() => {
+      setMounted(true);
+    }, []);
+
+    if (!mounted) return null;
 
     return createPortal(IslandContent, document.body);
   }
