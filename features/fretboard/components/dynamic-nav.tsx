@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect } from "react";
 import { useAtom, useSetAtom } from "jotai";
 import { Scale, ChordType } from "tonal";
 import { ChevronUp, X } from "lucide-react";
@@ -140,8 +140,8 @@ export function FretboardSettingsIsland({
   const [accidentalMode, setAccidentalMode] = useAtom(accidentalModeAtom);
 
   // Pattern Reset Setters
+  const [activePatternPosition, setActivePatternPosition] = useAtom(activePatternPositionAtom);
   const setActivePattern = useSetAtom(activePatternAtom);
-  const setActivePatternPosition = useSetAtom(activePatternPositionAtom);
 
   // Helper to reset patterns when structural settings change
   const handleSettingChange = (setter: (val: any) => void, value: any) => {
@@ -169,6 +169,22 @@ export function FretboardSettingsIsland({
     const tuningNotes = getTuningNotes(tuning);
     return generatePatterns(rootNote, type, viewMode, tuningNotes, numFrets);
   }, [rootNote, scale, chordType, viewMode, tuning, numFrets, isScaleMode]);
+
+  // Restore activePattern from persisted position on mount or when patterns change
+  useEffect(() => {
+    if (activePatternPosition !== null && patterns.length > 0) {
+      const matchingPattern = patterns.find(p => p.position === activePatternPosition);
+      if (matchingPattern) {
+        setActivePattern(matchingPattern);
+      } else {
+        // Position no longer valid (e.g., fewer patterns now), clear it
+        setActivePattern(null);
+        setActivePatternPosition(null);
+      }
+    } else if (activePatternPosition === null) {
+      setActivePattern(null);
+    }
+  }, [patterns, activePatternPosition, setActivePattern, setActivePatternPosition]);
 
   return (
     <DynamicIsland

@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
 import {
   type ScalePattern,
   type FretboardData,
@@ -27,32 +28,32 @@ export type AccidentalMode = "sharp (♯)" | "flat (♭)";
 const fretboardDataCache = new Map<string, unknown>();
 
 // --- Core Settings ---
-export const rootNoteAtom = atom<string>(DEFAULT_ROOT_NOTE);
-export const numFretsAtom = atom<number>(DEFAULT_NUM_FRETS);
-export const tuningAtom = atom<string>(DEFAULT_TUNING);
-export const bpmAtom = atom<number>(DEFAULT_BPM);
+export const rootNoteAtom = atomWithStorage<string>("fretboard:rootNote", DEFAULT_ROOT_NOTE);
+export const numFretsAtom = atomWithStorage<number>("fretboard:numFrets", DEFAULT_NUM_FRETS);
+export const tuningAtom = atomWithStorage<string>("fretboard:tuning", DEFAULT_TUNING);
+export const bpmAtom = atomWithStorage<number>("fretboard:bpm", DEFAULT_BPM);
 
 // --- Mode Switching ---
-export const viewModeAtom = atom<ViewMode>("scale");
+export const viewModeAtom = atomWithStorage<ViewMode>("fretboard:viewMode", "scale");
 
 // --- Scale State ---
-export const scaleAtom = atom<string>(DEFAULT_SCALE);
+export const scaleAtom = atomWithStorage<string>("fretboard:scale", DEFAULT_SCALE);
 
 // --- Chord State ---
-export const chordTypeAtom = atom<string>("major");
+export const chordTypeAtom = atomWithStorage<string>("fretboard:chordType", "major");
 
 // --- Visual Preferences ---
 // Controls whether the UI renders "3m" (Interval) or "C#" (Note)
-export const notationPrefAtom = atom<NotationMode>("note");
+export const notationPrefAtom = atomWithStorage<NotationMode>("fretboard:notationPref", "note");
 
 // Controls spelling logic: "Auto" (Smart Tonal), "Sharp" (Force #), "Flat" (Force b)
-export const accidentalModeAtom = atom<AccidentalMode>("sharp (♯)");
+export const accidentalModeAtom = atomWithStorage<AccidentalMode>("fretboard:accidentalMode", "sharp (♯)");
 
 // ----------------------------------------------------------------------------
 
-// --- Active Pattern State (Ephemeral) ---
-// Position index in the sequence (e.g., currently playing note index 3 of 8)
-export const activePatternPositionAtom = atom<number | null>(null);
+// --- Active Pattern State (Persistent with Smart Reset) ---
+// Position index in the pattern array (persists across reloads)
+export const activePatternPositionAtom = atomWithStorage<number | null>("fretboard:activePatternPosition", null);
 
-// The actual pattern object currently selected
+// The actual pattern object currently selected (ephemeral - recomputed from position)
 export const activePatternAtom = atom<ScalePattern | null>(null);
